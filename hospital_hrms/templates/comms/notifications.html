@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Notifications" %}{% endblock %}
+{% block content %}
+<div class="mb-5 flex items-center justify-between">
+  <h1 class="text-2xl font-bold text-slate-900">{% t "Notifications" %}</h1>
+  <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"><input type="hidden" name="action" value="read_all"/>
+    <button class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600">{% t "Mark as read" %} ✓</button></form>
+</div>
+<div class="space-y-2">
+  {% for n in items %}
+  <div class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm {% if not n.is_read %}bg-teal-50/50{% endif %}">
+    <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {% if n.is_read %}bg-slate-300{% else %}bg-teal-500{% endif %}"></span>
+    <div class="min-w-0 flex-1">
+      <p class="text-[13px] font-semibold text-slate-800">{{ n.message }}</p>
+      <p class="text-[11px] text-slate-400">{{ n.created_at|date:"d M Y H:i" }} · {{ n.verb }}</p>
+    </div>
+    {% if n.url %}<a href="{{ n.url }}" class="rounded-lg border border-slate-200 px-3 py-1 text-xs text-teal-700">{% t "View" %}</a>{% endif %}
+  </div>
+  {% empty %}<p class="text-sm text-slate-400">{% t "No notifications yet." %}</p>
+  {% endfor %}
+</div>
+{% endblock %}

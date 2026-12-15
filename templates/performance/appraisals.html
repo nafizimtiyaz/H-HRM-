@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Appraisals" %}{% endblock %}
+{% block content %}
+<div class="mb-5 flex items-center justify-between">
+  <h1 class="text-2xl font-bold text-slate-900">{% t "Appraisals" %}</h1>
+  {% if user.role != 'employee' %}<a href="{% url 'appraisal_add' %}" class="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white">+ {% t "Add" %}</a>{% endif %}
+</div>
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div class="overflow-x-auto">
+  <table class="w-full text-left text-sm">
+   <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+     <tr><th class="px-4 py-3">{% t "Name" %}</th><th class="px-4 py-3">Kind</th><th class="px-4 py-3">Period</th><th class="px-4 py-3">{% t "Self Rating" %}</th><th class="px-4 py-3">{% t "Manager Rating" %}</th><th class="px-4 py-3">Result</th><th class="px-4 py-3">{% t "Status" %}</th></tr>
+   </thead>
+   <tbody class="divide-y divide-slate-100">
+    {% for a in page.object_list %}
+    <tr class="hover:bg-slate-50">
+      <td class="px-4 py-3 font-medium">{{ a.employee.name_en }}</td>
+      <td class="px-4 py-3">{{ a.get_kind_display }}</td>
+      <td class="px-4 py-3">{{ a.period }}</td>
+      <td class="px-4 py-3">{% bn a.self_rating|default:'-' %}/5</td>
+      <td class="px-4 py-3">{% bn a.manager_rating|default:'-' %}/5</td>
+      <td class="px-4 py-3">{{ a.get_result_display }}</td>
+      <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge a.status %}">{% status_label a.status %}</span></td>
+    </tr>
+    {% empty %}<tr><td colspan="7" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+    {% endfor %}
+   </tbody>
+  </table>
+ </div>
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

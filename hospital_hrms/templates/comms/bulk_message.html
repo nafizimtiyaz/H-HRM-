@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Bulk Message" %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-xl">
+  <h1 class="mb-1 text-2xl font-bold text-slate-900">{% t "Bulk Message" %}</h1>
+  <p class="mb-5 text-sm text-slate-500">{% t "Send to a department. Connect an SMS gateway for phone delivery." %}</p>
+  <form method="post" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    {% csrf_token %}
+    <label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Department" %}</label>
+    <select name="department" class="mb-4 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+      <option value="">{% t "All departments" %}</option>
+      {% for d in departments %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}
+    </select>
+    <label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Details" %}</label>
+    <textarea name="message" required rows="4" maxlength="300" class="mb-5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"></textarea>
+    <button class="w-full rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white">{% t "Send Notice" %}</button>
+  </form>
+</div>
+{% endblock %}

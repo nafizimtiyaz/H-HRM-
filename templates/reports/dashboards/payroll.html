@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Dashboard" %}{% endblock %}
+{% block content %}
+<h1 class="mb-5 text-2xl font-bold text-slate-900">{% t "Payroll" %} {% t "Dashboard" %}</h1>
+{% if last_locked %}
+<div class="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-[13px] text-emerald-700">
+  ✓ {% t "Paid" %}: {{ last_locked.month|date:"F Y" }} — {% t "Net Pay" %} {{ last_locked.total_net|bdt }}
+</div>
+{% endif %}
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div class="overflow-x-auto">
+  <table class="w-full text-left text-sm">
+   <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+     <tr><th class="px-4 py-3">{% t "Month" %}</th><th class="px-4 py-3">{% t "Gross" %}</th><th class="px-4 py-3">{% t "Net Pay" %}</th><th class="px-4 py-3">{% t "Status" %}</th></tr>
+   </thead>
+   <tbody class="divide-y divide-slate-100">
+    {% for r in runs %}
+    <tr class="hover:bg-slate-50">
+      <td class="px-4 py-3"><a class="font-medium text-teal-700 hover:underline" href="{% url 'payroll_run' r.pk %}">{{ r.month|date:"F Y" }}</a></td>
+      <td class="px-4 py-3">{{ r.total_gross|bdt }}</td>
+      <td class="px-4 py-3 font-semibold">{{ r.total_net|bdt }}</td>
+      <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge r.status %}">{% status_label r.status %}</span></td>
+    </tr>
+    {% empty %}<tr><td colspan="4" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+    {% endfor %}
+   </tbody>
+  </table>
+ </div>
+</div>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Recruitment" %}{% endblock %}
+{% block breadcrumb %}{% t "Recruitment" %}{% endblock %}
+{% block content %}
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">{% t "Recruitment" %} — {% t "Vacancies" %}</h1>
+    <p class="text-sm text-slate-500">{% t "From 'we need a nurse' to 'she has joined'." %}</p>
+  </div>
+  <a href="{% url 'applicant_board' %}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">{% t "Applicants" %} board →</a>
+</div>
+
+<div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+  <!-- New vacancy request -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="mb-3 text-sm font-bold text-slate-900">+ {% t "Add" %} / {% t "Request Swap" %} {% t "Vacancies" %}</h2>
+    <form method="post" class="space-y-3">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="new"/>
+      <div>
+        <label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Department" %}</label>
+        {{ form.department }}
+      </div>
+      <div>
+        <label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Designation" %}</label>
+        {{ form.designation }}
+      </div>
+      <div>
+        <label class="mb-1 block text-[13px] font-semibold text-slate-700">Headcount</label>
+        {{ form.headcount }}
+      </div>
+      <div>
+        <label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Reason" %}</label>
+        {{ form.reason }}
+      </div>
+      {% for error in form.non_field_errors %}<p class="text-xs font-medium text-rose-600">{{ error }}</p>{% endfor %}
+      <button class="w-full rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-700">{% t "Submit" %}</button>
+    </form>
+    <p class="mt-2 text-[11px] text-slate-400">{% t "HR Manager approves the request before it opens." %}</p>
+  </div>
+
+  <!-- Vacancy list -->
+  <div class="lg:col-span-2">
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+     <div class="overflow-x-auto">
+      <table class="w-full min-w-[560px] text-left text-sm">
+       <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+         <tr>
+           <th class="px-4 py-3">{% t "Department" %}</th>
+           <th class="px-4 py-3">{% t "Designation" %}</th>
+           <th class="px-4 py-3">Headcount</th>
+           <th class="px-4 py-3">{% t "Status" %}</th>
+           <th class="px-4 py-3 text-right">{% t "Actions" %}</th>
+         </tr>
+       </thead>
+       <tbody class="divide-y divide-slate-100">
+        {% for vac in vacancies %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 font-medium">{{ vac.department }}</td>
+          <td class="px-4 py-3">{{ vac.designation|default:"—" }}</td>
+          <td class="px-4 py-3">{% bn vac.headcount %}</td>
+          <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge vac.status %}">{% status_label vac.status %}</span></td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            <a class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50"
+               href="{% url 'applicant_board' %}?vacancy={{ vac.pk }}">{% bn vac.applicants.count %} {% t "Applicants" %}</a>
+            {% if vac.status == 'requested' and user.role in 'superadmin,hr_manager' %}
+            <form method="post" class="inline ml-1"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+              <input type="hidden" name="vacancy" value="{{ vac.pk }}"/><input type="hidden" name="vac_action" value="approve"/>
+              <button class="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">✓</button></form>
+            <form method="post" class="inline ml-1"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+              <input type="hidden" name="vacancy" value="{{ vac.pk }}"/><input type="hidden" name="vac_action" value="reject"/>
+              <button class="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-600">✕</button></form>
+            {% elif vac.status == 'approved' %}
+            <form method="post" class="inline ml-1"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+              <input type="hidden" name="vacancy" value="{{ vac.pk }}"/><input type="hidden" name="vac_action" value="open"/>
+              <button class="rounded-lg bg-teal-600 px-2.5 py-1 text-xs font-semibold text-white">{% t "Apply" %} → Open</button></form>
+            {% elif vac.status == 'open' %}
+            <form method="post" class="inline ml-1" data-confirm="{% t 'Close this vacancy?' %}"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+              <input type="hidden" name="vacancy" value="{{ vac.pk }}"/><input type="hidden" name="vac_action" value="close"/>
+              <button class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-500">{% t "Confirm" %} → Close</button></form>
+            {% else %}<span class="text-slate-300">—</span>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+        {% endfor %}
+       </tbody>
+      </table>
+     </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{{ run }}{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">{% t "Payroll" %} — {{ run.month|date:"F Y" }}</h1>
+    <p class="text-sm text-slate-500">{{ run.department|default:"All departments" }} ·
+      <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge run.status %}">{% status_label run.status %}</span></p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    {% if run.status == 'draft' %}
+    <form method="post" data-confirm="{% t 'Calculate salary for this month?' %}">{% csrf_token %}<input type="hidden" name="action" value="calculate"/>
+      <button class="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white">⚙ {% t "Calculate Salary" %}</button></form>
+    <form method="post" data-confirm="{% t 'Delete this draft?' %}">{% csrf_token %}<input type="hidden" name="action" value="delete"/>
+      <button class="rounded-xl border border-rose-200 px-4 py-2.5 text-sm font-medium text-rose-600">{% t "Delete" %}</button></form>
+    {% endif %}
+    {% if run.status == 'calculated' and can_approve_hr %}
+    <form method="post" data-confirm="{% t 'Approve payroll as HR Manager?' %}">{% csrf_token %}<input type="hidden" name="action" value="hr_approve"/>
+      <button class="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white">✓ HR {% t "Approve" %}</button></form>
+    {% endif %}
+    {% if run.status == 'approved_hr' and can_final %}
+    <form method="post" data-confirm="{% t 'Give final approval? This enables payment files.' %}">{% csrf_token %}<input type="hidden" name="action" value="final_approve"/>
+      <button class="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white">✓ {% t "Final Approve" %}</button></form>
+    {% endif %}
+    {% if run.status == 'approved_final' %}
+    <a href="{% url 'payroll_sheet_csv' run.pk %}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600">⬇ {% t "Salary Sheet" %}</a>
+    {% if can_approve_hr %}
+    <a href="{% url 'payroll_file' run.pk 'bank' %}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600">🏦 {% t "Bank Advice" %}</a>
+    <a href="{% url 'payroll_file' run.pk 'bkash' %}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600">bKash</a>
+    <a href="{% url 'payroll_file' run.pk 'nagad' %}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600">Nagad</a>
+    <form method="post" data-confirm="{% t 'Mark all paid and lock the payroll?' %}">{% csrf_token %}<input type="hidden" name="action" value="mark_paid"/>
+      <button class="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white">🔒 {% t "Pay & Lock" %}</button></form>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<!-- 5-step wizard progress -->
+<div class="mb-4 flex flex-wrap gap-2 text-[12px] font-semibold">
+  {% for step, done in wizard_steps %}
+  <span class="rounded-full px-3 py-1.5 {% if done %}bg-teal-600 text-white{% else %}bg-slate-100 text-slate-400{% endif %}">{{ forloop.counter }}. {% t step %} {% if done %}✓{% endif %}</span>
+  {% endfor %}
+</div>
+
+{% if run.status == 'draft' %}
+<div class="mb-4 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-[13px] text-sky-700">
+  ⚠ {% t "Step 1: attendance should be corrected and locked first." %}
+  {% if pending_corrections %}{% bn pending_corrections %} {% t "pending" %} <a class="underline" href="{% url 'correction_list' %}">{% t "Corrections" %} →</a>{% else %}{% t "No pending corrections." %}{% endif %}
+</div>
+{% endif %}
+
+<div class="mb-4 grid grid-cols-3 gap-2">
+  <div class="rounded-xl bg-slate-50 p-3 text-center"><p class="text-[11px] font-semibold text-slate-400">{% t "Gross" %}</p><p class="text-lg font-bold text-slate-700">{{ run.total_gross|bdt }}</p></div>
+  <div class="rounded-xl bg-slate-50 p-3 text-center"><p class="text-[11px] font-semibold text-slate-400">{% t "Deductions" %}</p><p class="text-lg font-bold text-rose-600">{{ run.total_deductions|bdt }}</p></div>
+  <div class="rounded-xl bg-emerald-50 p-3 text-center"><p class="text-[11px] font-semibold text-emerald-500">{% t "Net Pay" %}</p><p class="text-lg font-bold text-emerald-700">{{ run.total_net|bdt }}</p></div>
+</div>
+
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div class="overflow-x-auto">
+  <table class="w-full min-w-[720px] text-left text-sm">
+   <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+     <tr><th class="px-4 py-3">{% t "Name" %}</th><th class="px-4 py-3">{% t "Basic" %}</th><th class="px-4 py-3">{% t "Overtime" %}</th><th class="px-4 py-3">{% t "Bonus" %}</th><th class="px-4 py-3">{% t "Deductions" %}</th><th class="px-4 py-3">{% t "Net Pay" %}</th><th class="px-4 py-3">{% t "Review Changes" %}</th><th class="px-4 py-3">Payslip</th></tr>
+   </thead>
+   <tbody class="divide-y divide-slate-100">
+    {% for s in slips %}
+    <tr class="hover:bg-slate-50">
+      <td class="px-4 py-3 font-medium">{{ s.employee.name_en }}<br/><span class="font-mono text-[10px] text-slate-400">{{ s.employee.employee_code }}</span></td>
+      <td class="px-4 py-3">{{ s.basic|bdt }}</td>
+      <td class="px-4 py-3">{{ s.ot_amount|bdt }}</td>
+      <td class="px-4 py-3">{% if s.bonus %}<span class="text-teal-600 font-semibold">{{ s.bonus|bdt }}</span>{% else %}—{% endif %}</td>
+      <td class="px-4 py-3 text-rose-600">{{ s.total_deductions|bdt }}</td>
+      <td class="px-4 py-3 font-bold">{{ s.net_pay|bdt }}</td>
+      <td class="px-4 py-3">{% if s.change != None and s.change != 0 %}
+        <span class="rounded-full px-2 py-0.5 text-[11px] font-bold {% if s.change > 0 %}bg-emerald-50 text-emerald-700{% else %}bg-rose-50 text-rose-700{% endif %}">
+          {% if s.change > 0 %}▲{% else %}▼{% endif %} {{ s.change|bdt|cut:'৳' }}</span>
+        {% else %}<span class="text-slate-300">=</span>{% endif %}</td>
+      <td class="px-4 py-3"><a class="text-teal-700 hover:underline" href="{% url 'payslip' s.pk %}">🖨</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+    {% endfor %}
+   </tbody>
+  </table>
+ </div>
+</div>
+{% endblock %}

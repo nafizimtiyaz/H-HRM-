@@ -1,0 +1,7 @@
+{% load hrms_tags %}
+{# White card that wraps tables and scrolls sideways on phones #}
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm print-card">
+  <div class="overflow-x-auto">
+    {% block table_inner %}{% endblock %}
+  </div>
+</div>

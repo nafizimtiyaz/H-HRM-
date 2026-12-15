@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "My Profile" %} - {% t "Request" %}{% endblock %}
+{% block content %}
+<div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+  <div>
+    <h1 class="mb-1 text-2xl font-bold text-slate-900">{% t "Request a change" %}</h1>
+    <p class="mb-4 text-sm text-slate-500">{% t "HR will approve before your data changes." %}</p>
+    <form method="post" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      {% csrf_token %}
+      <label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Which field?" %}</label>
+      <select name="field" class="mb-4 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+        {% for key, pair in fields.items %}<option value="{{ key }}">{{ pair.1 }}</option>{% endfor %}
+      </select>
+      <label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "New value" %}</label>
+      <input name="new_value" required class="mb-4 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/>
+      <label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Reason" %}</label>
+      <input name="reason" class="mb-5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/>
+      <button class="w-full rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white">{% t "Submit" %}</button>
+    </form>
+  </div>
+  <div>
+    <h2 class="mb-4 text-lg font-bold text-slate-900">{% t "My requests" %}</h2>
+    <div class="space-y-2">
+      {% for r in mine %}
+      <div class="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-medium text-slate-800">{{ r.field }} → {{ r.new_value }}</span>
+          <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge r.status %}">{% status_label r.status %}</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-400">{{ r.requested_at|date:"d M Y H:i" }}</p>
+      </div>
+      {% empty %}<p class="text-sm text-slate-400">{% t "Nothing here yet." %}</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

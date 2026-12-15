@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{{ emp.display_name }}{% endblock %}
+{% block content %}
+<div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+  <div class="flex items-center gap-4">
+    {% if emp.photo %}<img src="{{ emp.photo.url }}" class="h-16 w-16 rounded-2xl object-cover" alt=""/>{% else %}<span class="flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-100 text-xl font-bold text-teal-700">{{ emp.name_en|slice:":1" }}</span>{% endif %}
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">{% if lang == 'bn' and emp.name_bn %}{{ emp.name_bn }}{% else %}{{ emp.name_en }}{% endif %}</h1>
+      <p class="text-sm text-slate-500">{{ emp.employee_code }} · {{ emp.designation|default:"—" }} · {{ emp.department|default:"—" }}</p>
+      <p class="mt-1 flex flex-wrap gap-1.5">
+        <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge emp.status %}">{% status_label emp.status %}</span>
+        <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{% t emp.get_employment_type_display %}</span>
+        {% if has_expiring %}<span class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">{% t "Expiring Soon" %}</span>{% endif %}
+        {% if has_expired %}<span class="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Expired licence</span>{% endif %}
+      </p>
+    </div>
+  </div>
+  <div class="flex gap-2">
+    {% if can_edit %}
+    <a href="{% url 'employee_edit' emp.pk %}" class="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-700">{% t "Edit" %}</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- completeness bar -->
+<div class="mb-4 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+  <div class="flex items-center justify-between text-[13px] text-slate-500">
+    <span>{% t "Profile" %} {% bn completeness %}% {% t "complete" %}</span>
+    <a class="text-teal-700 hover:underline" href="{% url 'employee_edit' emp.pk %}">{% t "Edit" %} →</a>
+  </div>
+  <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+    <div class="h-full rounded-full {% if completeness >= 80 %}bg-emerald-500{% elif completeness >= 50 %}bg-amber-500{% else %}bg-rose-500{% endif %}" style="width:{{ completeness }}%"></div>
+  </div>
+</div>
+
+<!-- tabs -->
+<div class="mb-4 flex gap-1 overflow-x-auto">
+  {% for tcode, tlabel in tabs %}
+  <a href="?tab={{ tcode }}" class="rounded-xl px-4 py-2 text-sm font-semibold {% if tab == tcode %}bg-teal-600 text-white shadow-md shadow-teal-600/25{% else %}text-slate-600 hover:bg-slate-100{% endif %}">{% t tlabel %}</a>
+  {% endfor %}
+</div>
+
+{% if tab == 'personal' %}
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {% include "employees/detail_field.html" with label="Date of Birth" value=emp.dob %}
+  {% include "employees/detail_field.html" with label="Blood Group" value=emp.blood_group %}
+  {% include "employees/detail_field.html" with label="Gender" value=emp.get_gender_display %}
+  {% include "employees/detail_field.html" with label="Marital Status" value=emp.get_marital_status_display %}
+  {% include "employees/detail_field.html" with label="Phone" value=emp.phone %}
+  {% include "employees/detail_field.html" with label="Emergency Contact" value=emp.emergency_name|add:' '|add:emp.emergency_phone %}
+  {% include "employees/detail_field.html" with label="NID" value=emp.nid %}
+  {% include "employees/detail_field.html" with label="Passport" value=emp.passport_no %}
+  {% include "employees/detail_field.html" with label="TIN" value=emp.tin %}
+  {% include "employees/detail_field.html" with label="Present Address" value=emp.present_address %}
+  {% include "employees/detail_field.html" with label="Permanent Address" value=emp.permanent_address %}
+</div>
+{% endif %}
+
+{% if tab == 'job' %}
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {% include "employees/detail_field.html" with label="Department" value=emp.department %}
+  {% include "employees/detail_field.html" with label="Designation" value=emp.designation %}
+  {% include "employees/detail_field.html" with label="Branch" value=emp.branch %}
+  {% include "employees/detail_field.html" with label="Employment Type" value=emp.get_employment_type_display %}
+  {% include "employees/detail_field.html" with label="Joining Date" value=emp.joining_date %}
+  {% include "employees/detail_field.html" with label="Probation until" value=emp.probation_until %}
+  {% include "employees/detail_field.html" with label="Confirmation Date" value=emp.confirmation_date %}
+  {% include "employees/detail_field.html" with label="Contract end" value=emp.contract_end_date %}
+  {% include "employees/detail_field.html" with label="Reporting Manager" value=emp.reporting_manager %}
+  {% include "employees/detail_field.html" with label="Years of service" value=emp.years_of_service %}
+  {% if emp.agency_name %}{% include "employees/detail_field.html" with label="Agency" value=emp.agency_name %}{% endif %}
+</div>
+{% if joining_checklist %}
+<div class="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+  <h3 class="mb-3 text-sm font-bold text-slate-900">{% t "Joining checklist" %} — {% bn joining_checklist.progress %}%</h3>
+  {% if can_edit %}
+  <form method="post" action="{% url 'checklist_update' emp.pk %}" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    {% csrf_token %}
+    {% for f in checklist_fields %}
+    <label class="flex items-center gap-2 text-[13px] text-slate-600"><input type="checkbox" name="{{ f.0 }}" {% if f.1 %}checked{% endif %}/> {{ f.2 }}</label>
+    {% endfor %}
+    <div class="col-span-2 mt-2 sm:col-span-4"><button class="rounded-xl bg-teal-600 px-4 py-2 text-sm font-medium text-white">{% t "Save" %}</button></div>
+  </form>
+  {% else %}
+  <ul class="grid grid-cols-2 gap-1 text-[13px] text-slate-600 sm:grid-cols-4">{% for f in checklist_fields %}<li>{% if f.1 %}✅{% else %}⬜{% endif %} {{ f.2 }}</li>{% endfor %}</ul>
+  {% endif %}
+</div>
+{% endif %}
+{% endif %}
+
+{% if tab == 'documents' %}
+<div class="mb-4 flex justify-end">
+  {% if can_edit %}<a href="{% url 'document_add' emp.pk %}" class="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white">+ {% t "Add" %}</a>{% endif %}
+</div>
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div class="overflow-x-auto">
+  <table class="w-full text-left text-sm">
+   <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th class="px-4 py-3">{% t "Name" %}</th><th class="px-4 py-3">Type</th><th class="px-4 py-3">{% t "Date" %}</th><th class="px-4 py-3 text-right">{% t "Actions" %}</th></tr></thead>
+   <tbody class="divide-y divide-slate-100">
+    {% for doc in emp.documents.all %}
+    <tr><td class="px-4 py-3"><a class="text-teal-700 hover:underline" href="{{ doc.file.url }}">{{ doc.title }}</a></td>
+        <td class="px-4 py-3">{{ doc.get_doc_type_display }}</td>
+        <td class="px-4 py-3">{{ doc.uploaded_at|date:"d M Y" }}</td>
+        <td class="px-4 py-3 text-right">{% if can_edit %}<form method="post" action="{% url 'document_delete' doc.pk %}" class="inline" data-confirm="{% t 'Delete' %}?"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"><button class="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50">{% t "Delete" %}</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+    {% endfor %}
+   </tbody>
+  </table>
+ </div>
+</div>
+{% endif %}
+
+{% if tab == 'pay' %}
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {% include "employees/detail_field.html" with label="Basic" value=emp.basic_salary %}
+  {% include "employees/detail_field.html" with label="Salary method" value=emp.get_salary_method_display %}
+  {% include "employees/detail_field.html" with label="Bank" value=emp.bank_name %}
+  {% include "employees/detail_field.html" with label="Bank Account" value=emp.bank_account %}
+  {% include "employees/detail_field.html" with label="Wallet" value=emp.wallet_number %}
+  {% include "employees/detail_field.html" with label="Visiting fee rate" value=emp.visiting_fee_rate %}
+  {% include "employees/detail_field.html" with label="Notes" value=emp.notes %}
+</div>
+{% endif %}
+
+{% if tab == 'history' %}
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="mb-3 flex items-center justify-between">
+      <h3 class="text-sm font-bold text-slate-900">{% t "Licence / Registration" %}</h3>
+      {% if can_edit %}<a href="{% url 'licence_add' %}?employee={{ emp.pk }}" class="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-teal-700">+ {% t "Add" %}</a>{% endif %}
+    </div>
+    <ul class="divide-y divide-slate-100 text-[13px]">
+      {% for lic in licences %}
+      <li class="flex items-center justify-between py-2">
+        <span><b>{{ lic.reg_type }}</b> {{ lic.number }}<br/><span class="text-slate-400">{{ lic.specialty }}</span></span>
+        <span class="text-right {% if lic.state == 'expired' %}text-rose-600{% elif lic.state == 'soon' %}text-amber-600{% endif %}">
+          {{ lic.expiry_date|date:"d M Y"|default:"—" }}</span>
+      </li>
+      {% empty %}<li class="py-3 text-slate-400">{% t "Nothing here yet." %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="mb-3 flex items-center justify-between">
+      <h3 class="text-sm font-bold text-slate-900">{% t "Family / Nominee" %}</h3>
+      {% if can_edit %}<a href="{% url 'nominee_add' emp.pk %}" class="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-teal-700">+ {% t "Add" %}</a>{% endif %}
+    </div>
+    <ul class="divide-y divide-slate-100 text-[13px]">
+      {% for n in emp.nominees.all %}
+      <li class="py-2"><b>{{ n.name }}</b> ({{ n.relation }}) {% if n.is_nominee %}<span class="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">Nominee</span>{% endif %}<br/><span class="text-slate-400">{{ n.phone }} {{ n.nid }}</span></li>
+      {% empty %}<li class="py-3 text-slate-400">{% t "Nothing here yet." %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="mb-3 flex items-center justify-between">
+      <h3 class="text-sm font-bold text-slate-900">{% t "Work History" %}</h3>
+      {% if can_edit %}<a href="{% url 'history_add' emp.pk %}" class="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-teal-700">+ {% t "Add" %}</a>{% endif %}
+    </div>
+    <ul class="divide-y divide-slate-100 text-[13px]">
+      {% for h in emp.work_history.all %}
+      <li class="py-2"><b>{{ h.employer }}</b> — {{ h.role }}<br/><span class="text-slate-400">{{ h.from_date|date:"M Y" }} – {{ h.to_date|date:"M Y" }}</span></li>
+      {% empty %}<li class="py-3 text-slate-400">{% t "Nothing here yet." %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="mb-3 flex items-center justify-between">
+      <h3 class="text-sm font-bold text-slate-900">{% t "Trainings" %}</h3>
+      {% if can_edit %}<a href="{% url 'certificate_upload' emp.pk %}" class="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-teal-700">+ {% t "Certificate" %}</a>{% endif %}
+    </div>
+    <ul class="divide-y divide-slate-100 text-[13px]">
+      {% for tr in emp.trainings.all %}
+      <li class="py-2"><b>{{ tr.session.training.title }}</b> {% if tr.cme_earned %}<span class="text-teal-600">+{{ tr.cme_earned }} CME</span>{% endif %}<br/>
+        <span class="text-slate-400">{{ tr.session.date|date:"d M Y" }}{% if tr.expires_on %} · {% t "Certificate" %}: {{ tr.expires_on|date:"d M Y" }}{% endif %}</span></li>
+      {% empty %}<li class="py-3 text-slate-400">{% t "Nothing here yet." %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

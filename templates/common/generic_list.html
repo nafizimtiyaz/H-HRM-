@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t cfg.title %}{% endblock %}
+{% block breadcrumb %}{% t cfg.title %}{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with title=cfg.title add_label=cfg.singular add_url=add_url %}
+
+<form id="global-search" method="get" class="mb-4 flex flex-wrap gap-2">
+  {% for key, f in filter_choices.items %}
+  <select name="{{ key }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+    <option value="">{% t f.label %}</option>
+    {% for val, lab in f.choices %}
+      <option value="{{ val }}" {% if f.value == val|safe %}selected{% endif %}>{{ lab }}</option>
+    {% endfor %}
+  </select>
+  {% endfor %}
+  {% if cfg.search_fields %}
+  <input type="search" name="q" value="{{ q }}" placeholder="{% t 'Search' %}: {% t 'Name' %}, {% t 'Code' %}..."
+         class="min-w-[180px] flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"/>
+  {% endif %}
+  <button class="rounded-xl bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700">{% t "Search" %}</button>
+</form>
+
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div class="overflow-x-auto">
+  <table class="w-full text-left text-sm">
+   <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+     <tr>{% for attr, label in cfg.columns %}<th class="px-4 py-3">{% t label %}</th>{% endfor %}<th class="px-4 py-3 text-right">{% t "Actions" %}</th></tr>
+   </thead>
+   <tbody class="divide-y divide-slate-100">
+    {% for row in rows %}
+    <tr class="hover:bg-slate-50">
+      {% for cell in row.cells %}<td class="px-4 py-3">{% if cell is True %}{% t "Yes" %}{% elif cell is False %}{% t "No" %}{% elif cell == None %}—{% else %}{{ cell }}{% endif %}</td>{% endfor %}
+      <td class="px-4 py-3 text-right whitespace-nowrap">
+        <a href="{% url cfg.url_base|add:'_edit' row.pk %}" class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100">{% t "Edit" %}</a>
+        {% if cfg.deletable %}<form method="post" action="{% url cfg.url_base|add:'_delete' row.pk %}" class="inline" data-confirm="{% t 'Delete' %}?"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"><button class="ml-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50">{% t "Delete" %}</button></form>{% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="{{ cfg.columns|length|add:1 }}" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+    {% endfor %}
+   </tbody>
+  </table>
+ </div>
+</div>
+
+{% include "partials/pagination.html" %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Organization" %} - Setup{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <h1 class="mb-1 text-2xl font-bold text-slate-900">{% t "Organization" %} - Setup</h1>
+  <p class="mb-5 text-sm text-slate-500">{% t "Step" %} {% bn done %} / {% bn total %} {% t "done" %}</p>
+  <div class="mb-5 h-3 w-full overflow-hidden rounded-full bg-slate-200">
+    <div class="h-full rounded-full bg-teal-500" style="width:{% widthratio done total 100 %}%"></div>
+  </div>
+  <div class="space-y-2">
+    {% for label, ok, url in steps %}
+    <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <span class="flex items-center gap-3 text-sm font-medium text-slate-700">
+        <span class="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold {% if ok %}bg-emerald-100 text-emerald-700{% else %}bg-amber-100 text-amber-700{% endif %}">{% if ok %}✓{% else %}{{ forloop.counter }}{% endif %}</span>
+        {{ label }}
+      </span>
+      <a href="{% url url %}" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-teal-700 hover:bg-teal-50">{% if ok %}{% t "View" %}{% else %}{% t "Add" %}{% endif %} →</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

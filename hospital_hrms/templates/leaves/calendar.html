@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Leave Calendar" %}{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">{% t "Leave Calendar" %}</h1>
+    <p class="text-sm text-slate-500">{% if lang == 'bn' %}{% month_bn month %}{% else %}{{ month|date:"F Y" }}{% endif %}{% if department %} · {{ department.name }}{% endif %}</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="?month={{ prev_month|date:'Y-m' }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">←</a>
+    <a href="?month={{ month|date:'Y-m' }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-teal-700">{% t "This Month" %}</a>
+    <a href="?month={{ next_month|date:'Y-m' }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">→</a>
+    <form method="get" class="flex gap-1">
+      <select name="department" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+        <option value="">{% t "All departments" %}</option>
+        {% for d in departments %}<option value="{{ d.pk }}" {% if department and department.pk == d.pk %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+      </select>
+      <input type="hidden" name="month" value="{{ month|date:'Y-m' }}"/>
+      <button class="rounded-xl bg-slate-700 px-3 py-2 text-sm font-medium text-white">{% t "Search" %}</button>
+    </form>
+  </div>
+</div>
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div class="overflow-x-auto">
+  <table class="w-full min-w-[720px] text-left text-sm">
+   <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+     <tr><th class="sticky left-0 z-10 bg-slate-50 px-4 py-3">{% t "Name" %}</th>
+     {% for d in days %}<th class="px-1 py-3 text-center" title="{{ d|date:'d M' }}">{% bn d.day %}</th>{% endfor %}
+     </tr>
+   </thead>
+   <tbody class="divide-y divide-slate-100">
+    {% for a in apps %}
+    <tr class="hover:bg-slate-50">
+      <td class="sticky left-0 z-10 max-w-[160px] truncate bg-white px-4 py-2 text-[13px] font-medium">{{ a.employee.name_en }}</td>
+      {% for d in days %}
+      {% if a.from_date <= d and d <= a.to_date %}
+      <td class="bg-teal-100"></td>
+      {% else %}<td></td>{% endif %}
+      {% endfor %}
+    </tr>
+    {% empty %}<tr><td colspan="{{ days|length|add:1 }}" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+    {% endfor %}
+   </tbody>
+  </table>
+ </div>
+</div>
+{% endblock %}

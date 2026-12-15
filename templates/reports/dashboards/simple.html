@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Welcome" %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+  <h1 class="text-xl font-bold text-slate-900">{% t "Welcome" %}</h1>
+  <p class="mt-2 text-sm text-slate-500">{{ message }}</p>
+  <a href="{% url 'profile' %}" class="mt-4 inline-block rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-medium text-white">{% t "My Profile" %}</a>
+</div>
+{% endblock %}

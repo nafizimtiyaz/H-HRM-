@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Salary Structure" %}{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with title="Salary Structure" %}
+<form id="global-search" method="get" class="mb-4 flex gap-2">
+  <input type="search" name="q" value="{{ q }}" placeholder="{% t 'Search' %}: {% t 'Name' %}, {% t 'Employee Code' %}" class="min-w-[180px] flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm"/>
+  <button class="rounded-xl bg-teal-600 px-4 py-2 text-sm font-medium text-white">{% t "Search" %}</button>
+</form>
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div class="overflow-x-auto">
+  <table class="w-full text-left text-sm">
+   <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+     <tr><th class="px-4 py-3">{% t "Name" %}</th><th class="px-4 py-3">{% t "Basic" %}</th><th class="px-4 py-3">{% t "House Rent" %}</th><th class="px-4 py-3">{% t "Medical" %}</th><th class="px-4 py-3">{% t "Conveyance" %}</th><th class="px-4 py-3">{% t "Gross" %}</th><th class="px-4 py-3 text-right"></th></tr>
+   </thead>
+   <tbody class="divide-y divide-slate-100">
+    {% for row in rows %}
+    <tr class="hover:bg-slate-50">
+      <td class="px-4 py-3 font-medium">{{ row.emp.name_en }} <span class="font-mono text-xs text-slate-400">{{ row.emp.employee_code }}</span></td>
+      {% if row.struct %}
+      <td class="px-4 py-3">{{ row.struct.basic|bdt }}</td>
+      <td class="px-4 py-3">{{ row.struct.house_rent|bdt }}</td>
+      <td class="px-4 py-3">{{ row.struct.medical|bdt }}</td>
+      <td class="px-4 py-3">{{ row.struct.conveyance|bdt }}</td>
+      <td class="px-4 py-3 font-bold">{{ row.struct.gross|bdt }}</td>
+      <td class="px-4 py-3 text-right"><a class="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-teal-700" href="{% url 'structure_edit_emp' row.emp.pk %}">{% t "Edit" %}</a></td>
+      {% else %}
+      <td class="px-4 py-3 text-slate-300">—</td><td class="px-4 py-3"></td><td class="px-4 py-3"></td><td class="px-4 py-3"></td><td class="px-4 py-3"></td>
+      <td class="px-4 py-3 text-right"><a class="rounded-lg bg-teal-600 px-3 py-1 text-xs font-medium text-white" href="{% url 'structure_edit_emp' row.emp.pk %}">+ {% t "Add" %}</a></td>
+      {% endif %}
+    </tr>
+    {% empty %}<tr><td colspan="7" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+    {% endfor %}
+   </tbody>
+  </table>
+ </div>
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

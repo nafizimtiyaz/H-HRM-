@@ -1,0 +1,521 @@
+<div data-page-title="Duty Roster">
+  <nav class="mb-3 flex items-center gap-1.5 text-[13px] text-slate-500">
+    <span class="font-medium text-slate-800">Duty Roster · ডিউটি রোস্টার</span>
+  </nav>
+
+  <!-- Row 1: title + week navigation -->
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-xl font-bold text-slate-900 sm:text-2xl">Duty Roster <span class="text-sm font-normal text-slate-400">সাপ্তাহিক ডিউটি</span></h2>
+      <p class="text-sm text-slate-500">Every calendar change is saved automatically as a Draft. Publish to notify employees and lock the week.</p>
+    </div>
+    <div class="no-print flex flex-wrap items-center gap-2">
+      <button id="roster-prev" class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm hover:bg-slate-50" title="Previous week">←</button>
+      <span id="roster-label" class="min-w-[170px] text-center text-sm font-semibold text-slate-700"></span>
+      <button id="roster-next" class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm hover:bg-slate-50" title="Next week">→</button>
+      <button id="roster-today" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">This week</button>
+      <label class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-500 shadow-sm">
+        Go to date
+        <input type="date" id="roster-jump" class="text-sm text-slate-700 outline-none">
+      </label>
+    </div>
+  </div>
+
+  <!-- Row 2: filters + actions -->
+  <div class="no-print mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <select id="roster-dept" class="max-w-[200px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-teal-400">
+        <option value="">All Departments</option>
+      </select>
+      <input id="roster-search" type="search" placeholder="Search name or code…"
+             class="w-48 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-teal-400">
+      <select id="roster-shift-filter" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-teal-400">
+        <option value="">All shifts</option>
+      </select>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="roster-bulk" class="hidden rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-slate-900"></button>
+      <span id="roster-save-state" class="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">Draft saved automatically</span>
+      <button id="roster-save-draft" title="Confirm that all automatically saved draft assignments are stored" class="rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50">Save Draft</button>
+      <button id="roster-copy" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Copy from week…</button>
+      <button id="roster-print" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Print</button>
+      <button id="roster-publish" class="rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-teal-700">Publish & Lock Week</button>
+    </div>
+  </div>
+
+  <div id="roster-banner" class="no-print mb-3 hidden"></div>
+  <div id="roster-palette" class="no-print mb-3 flex flex-wrap items-center gap-2"></div>
+
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div class="table-scroll">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+          <tr id="roster-head"></tr>
+        </thead>
+        <tbody id="roster-tbody" class="divide-y divide-slate-100">
+          <tr><td class="px-4 py-10 text-center text-sm text-slate-400">Loading…</td></tr>
+        </tbody>
+        <tfoot id="roster-foot" class="border-t-2 border-slate-200 bg-slate-50/70"></tfoot>
+      </table>
+    </div>
+  </div>
+  <p class="mt-2 text-xs text-slate-400">
+    Week runs Saturday → Friday · changes are saved automatically as Draft · published weeks are locked · bottom rows show how many people are on each shift (red 0 = nobody assigned).
+  </p>
+</div>
+
+<style>
+  #roster-tbody.painting td[data-cell] { cursor: copy; }
+  @media print { .no-print { display: none !important; } }
+</style>
+
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const head = $('roster-head'), tbody = $('roster-tbody'), foot = $('roster-foot');
+  const deptSel = $('roster-dept'), search = $('roster-search'), shiftFilter = $('roster-shift-filter');
+  const label = $('roster-label'), banner = $('roster-banner'), palette = $('roster-palette');
+  const bulkBtn = $('roster-bulk');
+  const saveDraftBtn = $('roster-save-draft');
+  const saveState = $('roster-save-state');
+  const publishBtn = $('roster-publish');
+  const copyBtn = $('roster-copy');
+
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const CURRENT_WEEK = '{{ week_start }}';
+  let week = CURRENT_WEEK;
+  let grid = null;
+  let brush = null;            // null | {id} ; id 0 = eraser
+  const selected = new Set();  // ticked employee ids
+
+  // ---------- helpers ----------
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const addDays = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return isoDate(new Date(y, m - 1, d + n)); };
+  const fmtDay = (iso) => { const [, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS[m - 1]}`; };
+
+  function csrfToken() {
+    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  async function post(url, body) {
+    saveState.textContent = 'Saving…';
+    saveState.className = 'rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700';
+    const r = await fetch(url, {
+      method: 'POST', credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken()},
+      body: JSON.stringify(body || {}),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.ok === false) {
+      saveState.textContent = 'Not saved';
+      saveState.className = 'rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700';
+      throw new Error(j.error || `Request failed (${r.status})`);
+    }
+    saveState.textContent = 'Draft saved automatically';
+    saveState.className = 'rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700';
+    return j;
+  }
+  const assign = (employee_ids, dates, shift_ids, mode) =>
+    post('/api/roster/bulk-assign/', {employee_ids, dates, shift_ids, mode});
+
+  // ---------- departments ----------
+  try {
+    const empSchema = await HRMS.api('/api/r/employees/schema/');
+    const f = (empSchema.fields || []).find(f => f.name === 'department');
+    if (f) f.choices.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c[0]; o.textContent = c[1];
+      deptSel.appendChild(o);
+    });
+  } catch (e) { /* ignore */ }
+
+  // ---------- load ----------
+  async function load(silent) {
+    if (!silent) tbody.innerHTML = '<tr><td class="px-4 py-10 text-center text-sm text-slate-400">Loading…</td></tr>';
+    try {
+      grid = await HRMS.api(`/api/roster/grid/?week=${week}&department=${encodeURIComponent(deptSel.value)}`);
+    } catch (err) {
+      tbody.innerHTML = '<tr><td class="px-4 py-10 text-center text-sm text-rose-500">Could not load roster.</td></tr>';
+      HRMS.toast(err.message, 'error');
+      return;
+    }
+    week = grid.week_start;
+    if (!grid.rows.some(r => r.cells.some(c => !c.locked))) {
+      saveState.textContent = 'Published · read only';
+      saveState.className = 'rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600';
+    } else {
+      saveState.textContent = 'Draft saved automatically';
+      saveState.className = 'rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700';
+    }
+    fillShiftFilter();
+    renderPalette();
+    render();
+  }
+
+  function fillShiftFilter() {
+    const keep = shiftFilter.value;
+    shiftFilter.innerHTML = '<option value="">All shifts</option>' +
+      grid.shifts.map(s => `<option value="${s.id}">${esc(s.name)} only</option>`).join('');
+    shiftFilter.value = keep;
+  }
+
+  function renderPalette() {
+    if (!grid.can_edit || !grid.rows.some(r => r.cells.some(c => !c.locked))) { palette.innerHTML = ''; return; }
+    palette.innerHTML = '<span class="mr-1 text-xs font-medium text-slate-500">Quick paint:</span>' +
+      grid.shifts.filter(s => s.active).map(s => `
+        <button type="button" data-brush="${s.id}"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-teal-400">
+          <span class="h-2.5 w-2.5 rounded-full" style="background:${esc(s.color)}"></span>${esc(s.name)}
+        </button>`).join('') +
+      `<button type="button" data-brush="0" class="rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50">Day off (eraser)</button>
+       <span class="text-xs text-slate-400">Pick one, then click cells · click it again or press Esc to stop</span>`;
+    paintUI();
+  }
+  function paintUI() {
+    palette.querySelectorAll('[data-brush]').forEach(b => {
+      const on = brush && Number(b.dataset.brush) === brush.id;
+      b.classList.toggle('ring-2', !!on);
+      b.classList.toggle('ring-teal-500', !!on);
+    });
+    tbody.classList.toggle('painting', !!brush);
+  }
+  palette.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-brush]');
+    if (!b) return;
+    const id = Number(b.dataset.brush);
+    brush = (brush && brush.id === id) ? null : {id};
+    paintUI();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && brush) { brush = null; paintUI(); }
+  });
+
+  // ---------- render ----------
+  function visibleRows() {
+    const q = search.value.trim().toLowerCase();
+    const sf = Number(shiftFilter.value) || 0;
+    return grid.rows.filter(r => {
+      if (q && !(r.name.toLowerCase().includes(q) || r.code.toLowerCase().includes(q))) return false;
+      if (sf && !r.cells.some(c => c.items.some(i => i.shift_id === sf))) return false;
+      return true;
+    });
+  }
+
+  function updateBulk() {
+    bulkBtn.classList.toggle('hidden', !selected.size || !grid.can_edit);
+    bulkBtn.textContent = `Assign to selected (${selected.size})`;
+  }
+
+  function render() {
+    const shiftMap = Object.fromEntries(grid.shifts.map(s => [s.id, s]));
+    const end = addDays(grid.week_start, 6);
+    label.textContent = `${fmtDay(grid.week_start)} – ${fmtDay(end)} ${end.slice(0, 4)}`;
+
+    const B = {
+      current: ['This week', 'border-teal-100 bg-teal-50 text-teal-700'],
+      past: ['Past week — history view', 'border-slate-200 bg-slate-100 text-slate-600'],
+      future: ['Upcoming week', 'border-indigo-100 bg-indigo-50 text-indigo-700'],
+    }[grid.when];
+    banner.className = `no-print mb-3 rounded-xl border px-3 py-2 text-xs font-semibold ${B[1]}`;
+    const everyCellLocked = grid.rows.length === 0 || grid.rows.every(r => r.cells.every(c => c.locked));
+    banner.textContent = everyCellLocked ? `${B[0]} · Published and locked — read only` : B[0];
+    publishBtn.disabled = !grid.can_publish;
+    publishBtn.classList.toggle('opacity-40', !grid.can_publish);
+    publishBtn.classList.toggle('cursor-not-allowed', !grid.can_publish);
+    saveDraftBtn.disabled = everyCellLocked || !grid.can_edit;
+    saveDraftBtn.classList.toggle('opacity-40', everyCellLocked);
+    copyBtn.disabled = everyCellLocked || !grid.can_edit;
+    copyBtn.classList.toggle('opacity-40', everyCellLocked);
+
+    head.innerHTML =
+      `<th class="sticky left-0 z-10 bg-slate-50 px-3 py-3">
+         <label class="flex items-center gap-2"><input type="checkbox" id="sel-all" class="no-print accent-teal-600">Employee</label>
+       </th>` +
+      grid.days.map(d => `<th class="min-w-[104px] px-2 py-3 text-center ${d.is_today ? 'bg-teal-50 text-teal-700' : (d.weekend ? 'text-rose-500' : '')}">${esc(d.name)}</th>`).join('') +
+      '<th class="px-2 py-3 text-center">Duties</th>';
+
+    const rows = visibleRows();
+    tbody.innerHTML = rows.map(r => {
+      const total = r.cells.reduce((n, c) => n + c.items.length, 0);
+      return `
+        <tr class="hover:bg-slate-50/60">
+          <td class="sticky left-0 z-10 bg-white px-3 py-2">
+            <div class="flex items-start gap-2">
+              <input type="checkbox" data-sel="${r.employee_id}" class="no-print mt-1 accent-teal-600" ${selected.has(r.employee_id) ? 'checked' : ''}>
+              <div>
+                <button type="button" data-fill="${r.employee_id}" class="text-left text-sm font-medium text-slate-800 hover:text-teal-700" title="Fill this week for ${esc(r.name)}">${esc(r.name)}</button>
+                <p class="text-[11px] text-slate-400">${esc(r.code)} · ${esc(r.department)}</p>
+              </div>
+            </div>
+          </td>
+          ${r.cells.map(c => `
+            <td class="${c.locked ? 'cursor-not-allowed bg-slate-50/80' : 'cursor-pointer'} px-1 py-1 align-top" data-emp="${r.employee_id}" data-date="${c.date}" data-locked="${c.locked ? '1' : '0'}" data-cell>
+              <div class="flex flex-col gap-1">
+                ${c.items.length ? c.items.map(i => {
+                  const s = shiftMap[i.shift_id] || {name: '?', color: '#64748b'};
+                  const dot = i.status === 'published' ? '' : '<span class="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-amber-300"></span>';
+                  return `<span class="flex items-center justify-center rounded-md px-1.5 py-1 text-[11px] font-semibold text-white ${i.status === 'published' ? 'ring-1 ring-emerald-700/20' : ''}" style="background:${esc(s.color)}">${esc(s.name)}${dot}</span>`;
+                }).join('') : c.locked ? `<span class="flex h-8 items-center justify-center rounded-md border border-slate-200 bg-slate-100 text-[11px] text-slate-400">🔒 Locked</span>` : `<span class="flex h-8 items-center justify-center rounded-md border border-dashed border-slate-200 text-xs text-slate-300 hover:border-teal-400 hover:text-teal-500">+</span>`}
+              </div>
+            </td>`).join('')}
+          <td class="px-2 py-2 text-center text-sm font-semibold ${total ? 'text-slate-700' : 'text-slate-300'}">${total}</td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="9" class="px-4 py-10 text-center text-sm text-slate-400">No employees match</td></tr>';
+
+    // coverage: how many people on each shift each day (all loaded employees)
+    foot.innerHTML = grid.shifts.filter(s => s.active).map(s => `
+      <tr>
+        <td class="sticky left-0 z-10 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">
+          <span class="mr-1.5 inline-block h-2.5 w-2.5 rounded-full" style="background:${esc(s.color)}"></span>${esc(s.name)} · on duty
+        </td>
+        ${grid.days.map((d, di) => {
+          const n = grid.rows.reduce((k, r) => k + r.cells[di].items.filter(i => i.shift_id === s.id).length, 0);
+          return `<td class="px-2 py-1.5 text-center text-xs font-semibold ${n ? 'text-slate-600' : 'text-rose-500'}">${n}</td>`;
+        }).join('')}
+        <td></td>
+      </tr>`).join('');
+
+    const all = $('sel-all');
+    if (all) all.checked = rows.length > 0 && rows.every(r => selected.has(r.employee_id));
+    updateBulk();
+  }
+
+  // ---------- table events ----------
+  head.addEventListener('change', (e) => {
+    if (e.target.id !== 'sel-all') return;
+    visibleRows().forEach(r => e.target.checked ? selected.add(r.employee_id) : selected.delete(r.employee_id));
+    render();
+  });
+  tbody.addEventListener('change', (e) => {
+    const c = e.target.closest('[data-sel]');
+    if (!c) return;
+    const id = Number(c.dataset.sel);
+    c.checked ? selected.add(id) : selected.delete(id);
+    updateBulk();
+  });
+  tbody.addEventListener('click', async (e) => {
+    if (!grid || e.target.closest('[data-sel]')) return;
+    const fill = e.target.closest('[data-fill]');
+    if (fill) { if (grid.can_edit) openFill([Number(fill.dataset.fill)]); return; }
+    const td = e.target.closest('[data-cell]');
+    if (!td || !grid.can_edit) return;
+    if (td.dataset.locked === '1') {
+      HRMS.toast('This roster week is published and locked.', 'error');
+      return;
+    }
+    const empId = Number(td.dataset.emp), date = td.dataset.date;
+    if (brush) {
+      td.style.opacity = '0.5';
+      try {
+        await assign([empId], [date], brush.id ? [brush.id] : [], brush.id ? 'toggle' : 'replace');
+        await load(true);
+      } catch (err) { HRMS.toast(err.message, 'error'); td.style.opacity = ''; }
+      return;
+    }
+    openCell(empId, date);
+  });
+  search.addEventListener('input', () => grid && render());
+  shiftFilter.addEventListener('change', () => grid && render());
+  bulkBtn.onclick = () => openFill([...selected]);
+
+  // ---------- popup: one cell (double/triple duty + consecutive days) ----------
+  function openCell(empId, date) {
+    const row = grid.rows.find(r => r.employee_id === empId);
+    const cell = row.cells.find(c => c.date === date);
+    if (!cell || cell.locked) {
+      HRMS.toast('This roster week is published and locked.', 'error');
+      return;
+    }
+    const have = new Set(cell.items.map(i => i.shift_id));
+    const list = grid.shifts.filter(s => s.active || have.has(s.id));
+    const dayName = grid.days.find(d => d.date === date).name;
+
+    const inner = `
+      <div class="border-b border-slate-100 bg-slate-50/60 px-5 py-3.5">
+        <h5 class="text-base font-bold text-slate-900">${esc(row.name)} · ${esc(dayName)}</h5>
+        <p class="text-xs text-slate-500">Tick 2 or 3 shifts for double / triple duty.</p>
+      </div>
+      <div class="space-y-4 px-5 py-4">
+        <div class="grid grid-cols-1 gap-2">
+          ${list.map(s => `
+            <label class="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium hover:border-teal-400">
+              <span class="flex items-center gap-2">
+                <input type="checkbox" data-shiftchk value="${s.id}" ${have.has(s.id) ? 'checked' : ''} class="accent-teal-600">
+                <span class="h-3 w-3 rounded-full" style="background:${esc(s.color)}"></span>${esc(s.name)}
+              </span>
+              <span class="text-xs text-slate-400">${esc(s.time)}</span>
+            </label>`).join('')}
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500">Duty length</label>
+          <select id="cell-days" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-400">
+            ${Array.from({length: Math.max(1, 7 - grid.days.findIndex(d => d.date === date))}, (_, i) => i + 1).map(n => `<option value="${n}">${n === 1 ? 'This day only' : `${n} days together · ${fmtDay(date)} → ${fmtDay(addDays(date, n - 1))}`}</option>`).join('')}
+          </select>
+          <p class="mt-1.5 text-[11px] text-slate-400">Every selected day gets exactly the shifts ticked above. Untick all = day off.</p>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button data-cancel class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button data-save class="rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Save</button>
+        </div>
+      </div>`;
+    const m = HRMS.buildModal(inner);
+    m.wrap.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-cancel]')) { m.modal.hide(); return; }
+      if (!e.target.closest('[data-save]')) return;
+      const ids = [...m.wrap.querySelectorAll('[data-shiftchk]:checked')].map(i => Number(i.value));
+      const n = Number(m.wrap.querySelector('#cell-days').value) || 1;
+      const dates = Array.from({length: n}, (_, i) => addDays(date, i));
+      try {
+        const r = await assign([empId], dates, ids, 'replace');
+        m.modal.hide();
+        HRMS.toast(r.message, 'success');
+        load(true);
+      } catch (err) { HRMS.toast(err.message, 'error'); }
+    });
+  }
+
+  // ---------- popup: fill a week for one or many employees ----------
+  function openFill(empIds) {
+    if (!empIds.length) return;
+    const names = empIds.length === 1
+      ? (grid.rows.find(r => r.employee_id === empIds[0]) || {}).name
+      : `${empIds.length} employees`;
+    const inner = `
+      <div class="border-b border-slate-100 bg-slate-50/60 px-5 py-3.5">
+        <h5 class="text-base font-bold text-slate-900">Assign duties · ${esc(names)}</h5>
+      </div>
+      <div class="space-y-4 px-5 py-4">
+        <div>
+          <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">Shifts (tick more than one for double / triple duty)</p>
+          <div class="grid grid-cols-2 gap-2">
+            ${grid.shifts.filter(s => s.active).map(s => `
+              <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-medium text-slate-700">
+                <input type="checkbox" data-shiftchk value="${s.id}" class="accent-teal-600">
+                <span class="h-2.5 w-2.5 rounded-full" style="background:${esc(s.color)}"></span>${esc(s.name)}
+              </label>`).join('')}
+          </div>
+        </div>
+        <div>
+          <div class="mb-1 flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Days (this week)</p>
+            <span class="text-xs"><button type="button" data-preset="all" class="text-teal-600 hover:underline">All</button> · <button type="button" data-preset="none" class="text-slate-500 hover:underline">None</button></span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            ${grid.days.map(d => {
+              const locked = empIds.some(id => {
+                const row = grid.rows.find(r => r.employee_id === id);
+                const cell = row && row.cells.find(c => c.date === d.date);
+                return !cell || cell.locked;
+              });
+              return `
+              <label class="flex cursor-${locked ? 'not-allowed' : 'pointer'} items-center gap-2 rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-medium ${locked ? 'bg-slate-100 text-slate-400' : 'text-slate-700'}">
+                <input type="checkbox" data-day="${d.date}" ${locked ? 'disabled' : 'checked'} class="accent-teal-600">${esc(d.name)}${locked ? ' 🔒' : ''}
+              </label>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="space-y-1 text-sm text-slate-700">
+          <label class="flex items-center gap-2"><input type="radio" name="fill-mode" value="add" checked class="accent-teal-600"> Add to what they already have</label>
+          <label class="flex items-center gap-2"><input type="radio" name="fill-mode" value="replace" class="accent-teal-600"> Replace their duties on these days <span class="text-xs text-slate-400">(no shift ticked = day off)</span></label>
+          <label class="flex items-center gap-2"><input type="radio" name="fill-mode" value="remove" class="accent-teal-600"> Remove these shifts <span class="text-xs text-slate-400">(none ticked = remove all)</span></label>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button data-cancel class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button data-save class="rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Apply</button>
+        </div>
+      </div>`;
+    const m = HRMS.buildModal(inner);
+    m.wrap.addEventListener('click', async (e) => {
+      const p = e.target.closest('[data-preset]');
+      if (p) { m.wrap.querySelectorAll('[data-day]:not(:disabled)').forEach(i => i.checked = p.dataset.preset === 'all'); return; }
+      if (e.target.closest('[data-cancel]')) { m.modal.hide(); return; }
+      if (!e.target.closest('[data-save]')) return;
+      const ids = [...m.wrap.querySelectorAll('[data-shiftchk]:checked')].map(i => Number(i.value));
+      const dates = [...m.wrap.querySelectorAll('[data-day]:checked:not(:disabled)')].map(i => i.dataset.day);
+      const mode = m.wrap.querySelector('[name="fill-mode"]:checked').value;
+      if (!dates.length) { HRMS.toast('Pick at least one day.', 'error'); return; }
+      if (mode === 'add' && !ids.length) { HRMS.toast('Pick at least one shift.', 'error'); return; }
+      try {
+        const r = await assign(empIds, dates, ids, mode);
+        m.modal.hide();
+        selected.clear();
+        HRMS.toast(r.message, 'success');
+        load(true);
+      } catch (err) { HRMS.toast(err.message, 'error'); }
+    });
+  }
+
+  // ---------- toolbar ----------
+  const go = (iso) => { week = iso; load(); };
+  $('roster-prev').onclick = () => go(addDays(week, -7));
+  $('roster-next').onclick = () => go(addDays(week, 7));
+  $('roster-today').onclick = () => go(CURRENT_WEEK);
+  $('roster-jump').onchange = (e) => { if (e.target.value) { go(e.target.value); e.target.value = ''; } };
+  deptSel.onchange = () => { selected.clear(); load(); };
+  $('roster-print').onclick = () => window.print();
+
+  $('roster-copy').onclick = () => {
+    const inner = `
+      <div class="border-b border-slate-100 bg-slate-50/60 px-5 py-3.5">
+        <h5 class="text-base font-bold text-slate-900">Copy duties into the week of ${esc(fmtDay(week))}</h5>
+      </div>
+      <div class="space-y-4 px-5 py-4">
+        <div>
+          <label class="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500">Copy from the week containing</label>
+          <input type="date" id="copy-src" value="${addDays(week, -7)}" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-teal-400">
+          <p class="mt-1.5 text-[11px] text-slate-400">Only missing duties are added. Existing duties are never overwritten.</p>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button data-cancel class="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button data-save class="rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Copy</button>
+        </div>
+      </div>`;
+    const m = HRMS.buildModal(inner);
+    m.wrap.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-cancel]')) { m.modal.hide(); return; }
+      if (!e.target.closest('[data-save]')) return;
+      const src = m.wrap.querySelector('#copy-src').value;
+      if (!src) { HRMS.toast('Pick a date.', 'error'); return; }
+      try {
+        const r = await post('/api/roster/copy-week/', {source_week: src, week_start: week, department: deptSel.value});
+        m.modal.hide();
+        HRMS.toast(r.message, 'success');
+        load(true);
+      } catch (err) { HRMS.toast(err.message, 'error'); }
+    });
+  };
+
+  saveDraftBtn.onclick = async () => {
+    try {
+      const r = await post('/api/roster/save-draft/', {
+        week_start: week,
+        department: deptSel.value
+      });
+      HRMS.toast(r.message, 'success');
+      await load(true);
+    } catch (err) {
+      HRMS.toast(err.message, 'error');
+    }
+  };
+
+  $('roster-publish').onclick = async () => {
+    if (!grid || !grid.can_publish) {
+      HRMS.toast('This roster is already published or you have no editable assignments.', 'error');
+      return;
+    }
+    const yes = await HRMS.confirmDialog(
+      'Publish and permanently lock this week\'s roster? Employees will be notified. You will not be able to edit this week afterward.',
+      'Publish & Lock · প্রকাশ করুন');
+    if (!yes) return;
+    try {
+      const r = await post('/api/roster/publish/', {week_start: week, department: deptSel.value});
+      HRMS.toast(r.message, 'success');
+      load(true);
+    } catch (err) { HRMS.toast(err.message, 'error'); }
+  };
+
+  load();
+})();
+</script>

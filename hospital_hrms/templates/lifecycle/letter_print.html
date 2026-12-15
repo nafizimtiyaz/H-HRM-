@@ -1,0 +1,29 @@
+{% load hrms_tags %}<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="utf-8"/>
+ <meta name="viewport" content="width=device-width, initial-scale=1"/>
+ <title>{{ letter.template.title }}</title>
+ <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+ <style>body{font-family:Georgia,"Times New Roman","Noto Serif Bengali",serif} @media print{.no-print{display:none}}</style>
+</head>
+<body class="bg-slate-100 text-slate-900">
+<div class="mx-auto my-6 max-w-2xl bg-white p-10 shadow-md print:shadow-none">
+  <div class="text-center border-b-2 border-teal-700 pb-4">
+    <h1 class="text-xl font-bold">{{ hospital.name|default:"LiberalCare Hospital" }}</h1>
+    <p class="text-xs text-slate-500">{{ hospital.address|default:"" }}</p>
+  </div>
+  <p class="mt-6 text-right text-sm">{{ letter.issued_at|date:"d M Y" }}</p>
+  <h2 class="mt-4 text-center text-lg font-bold underline">{{ letter.template.title }}{% if letter.template.title_bn %} / {{ letter.template.title_bn }}{% endif %}</h2>
+  <div class="mt-6 whitespace-pre-line text-[15px] leading-relaxed">{{ letter.body }}</div>
+  <div class="mt-16 flex justify-between text-sm">
+    <span>________________<br/>{{ letter.employee.name_en }}<br/><span class="text-xs text-slate-400">{{ letter.employee.employee_code }}</span></span>
+    <span class="text-right">________________<br/>{% t "Issue Letter" %}<br/><span class="text-xs text-slate-400">HR {{ letter.issued_by.full_name|default:"" }}</span></span>
+  </div>
+</div>
+<div class="no-print mx-auto max-w-2xl text-center">
+  <button onclick="window.print()" class="rounded-xl bg-teal-600 px-6 py-2.5 text-sm font-medium text-white">🖨 {% t "Print" %}</button>
+  <a href="{% url 'letter_list' %}" class="ml-2 text-sm text-teal-700 underline">{% t "Back" %}</a>
+</div>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Attendance" %}{% endblock %}
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">{% t "Daily Board" %}</h1>
+    <p class="text-sm text-slate-500">{{ date|date:"l, d M Y" }}{% if lang == 'bn' %} {{ date|weekday_bn }}{% endif %}{% if department %} · {{ department.name }}{% endif %}</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="?date={{ prev|date:'Y-m-d' }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">←</a>
+    <a href="?date={{ today|date:'Y-m-d' }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-teal-700">{% t "Today" %}</a>
+    <a href="?date={{ next|date:'Y-m-d' }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">→</a>
+    <form method="get" class="flex gap-1">
+      <select name="department" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+        <option value="">{% t "All departments" %}</option>
+        {% for d in departments %}<option value="{{ d.pk }}" {% if department and department.pk == d.pk %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+      </select>
+      <input type="hidden" name="date" value="{{ date|date:'Y-m-d' }}"/>
+      <button class="rounded-xl bg-slate-700 px-3 py-2 text-sm font-medium text-white">{% t "Search" %}</button>
+    </form>
+  </div>
+</div>
+
+<div class="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
+  <div class="rounded-xl bg-emerald-50 p-3 text-center"><p class="text-xl font-bold text-emerald-700">{% bn summary.present %}</p><p class="text-[11px] font-semibold text-emerald-600">{% t "Present" %}</p></div>
+  <div class="rounded-xl bg-amber-50 p-3 text-center"><p class="text-xl font-bold text-amber-700">{% bn summary.late %}</p><p class="text-[11px] font-semibold text-amber-600">{% t "Late" %}</p></div>
+  <div class="rounded-xl bg-rose-50 p-3 text-center"><p class="text-xl font-bold text-rose-700">{% bn summary.absent %}</p><p class="text-[11px] font-semibold text-rose-600">{% t "Absent" %}</p></div>
+  <div class="rounded-xl bg-sky-50 p-3 text-center"><p class="text-xl font-bold text-sky-700">{% bn summary.leave %}</p><p class="text-[11px] font-semibold text-sky-600">{% t "Leave" %}</p></div>
+  <div class="rounded-xl bg-rose-50/60 p-3 text-center"><p class="text-xl font-bold text-rose-600">{% bn summary.missing %}</p><p class="text-[11px] font-semibold text-rose-500">{% t "Missed Punch" %}</p></div>
+  <div class="rounded-xl bg-slate-100 p-3 text-center"><p class="text-xl font-bold text-slate-500">{% bn summary.off %}</p><p class="text-[11px] font-semibold text-slate-400">{% t "Week Off" %}</p></div>
+</div>
+
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div class="overflow-x-auto">
+  <table class="w-full text-left text-sm">
+   <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+     <tr><th class="px-4 py-3">{% t "Name" %}</th><th class="px-4 py-3">{% t "Duty Roster" %}</th><th class="px-4 py-3">{% t "Check In" %}</th><th class="px-4 py-3">{% t "Check Out" %}</th><th class="px-4 py-3">{% t "Status" %}</th></tr>
+   </thead>
+   <tbody class="divide-y divide-slate-100">
+     {% for row in rows %}
+     <tr class="hover:bg-slate-50">
+       <td class="px-4 py-3"><span class="font-medium">{{ row.emp.name_en }}</span> <span class="font-mono text-xs text-slate-400">{{ row.emp.employee_code }}</span></td>
+       <td class="px-4 py-3">{% if row.duty %}<span class="inline-block rounded-md bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-700">{{ row.duty.shift.code }}</span> {{ row.duty.shift.name }}{% else %}<span class="text-slate-300">—</span>{% endif %}</td>
+       <td class="px-4 py-3">{{ row.rec.check_in|time:"H:i"|default:"—" }}</td>
+       <td class="px-4 py-3">{{ row.rec.check_out|time:"H:i"|default:"—" }}</td>
+       <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge row.state %}">{% status_label row.state %}</span></td>
+     </tr>
+     {% empty %}<tr><td colspan="5" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+     {% endfor %}
+   </tbody>
+  </table>
+ </div>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{# One labeled value card on the profile tabs #}
+<div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+  <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ label }}</p>
+  <p class="mt-1 text-sm font-medium text-slate-800 break-words">{% if value %}{{ value }}{% else %}<span class="text-slate-300">—</span>{% endif %}</p>
+</div>

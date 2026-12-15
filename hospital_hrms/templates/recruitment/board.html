@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Applicants" %}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'vacancy_list' %}" class="hover:text-teal-700">{% t "Recruitment" %}</a> <span class="text-slate-300">/</span> {% t "Applicants" %}{% endblock %}
+{% block content %}
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">{% t "Applicants" %} board</h1>
+    <p class="text-sm text-slate-500">Applied → Shortlisted → Interviewed → Offered → Joined</p>
+  </div>
+  <form method="get" class="flex gap-1">
+    <select name="vacancy" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+      <option value="">{% t "All departments" %} / vacancies</option>
+      {% for v in vacancies %}<option value="{{ v.pk }}" {% if vac_id == v.pk|stringformat:'s' %}selected{% endif %}>{{ v.department }} · {{ v.designation|default:'' }}</option>{% endfor %}
+    </select>
+    <button class="rounded-xl bg-slate-700 px-3 py-2 text-sm font-medium text-white">{% t "Search" %}</button>
+  </form>
+</div>
+
+<!-- Add applicant -->
+<details class="mb-4 rounded-2xl border border-slate-200 bg-white shadow-sm">
+  <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-slate-600">+ {% t "Add" %} {% t "Applicants" %}</summary>
+  <form method="post" enctype="multipart/form-data" class="grid grid-cols-1 gap-3 border-t border-slate-100 p-4 sm:grid-cols-3">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add"/>
+    <div>
+      <label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Vacancies" %}</label>
+      <select name="vacancy" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+        <option value="">…</option>
+        {% for v in vacancies %}<option value="{{ v.pk }}">{{ v.department }} · {{ v.designation|default:'' }}</option>{% endfor %}
+      </select>
+    </div>
+    <div><label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Name" %}</label>
+      <input name="name" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/></div>
+    <div><label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Phone" %}</label>
+      <input name="phone" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/></div>
+    <div><label class="mb-1 block text-[13px] font-semibold text-slate-700">Email</label>
+      <input name="email" type="email" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/></div>
+    <div><label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Salary" %} ({% t "Balance" %})</label>
+      <input name="expected_salary" type="number" step="0.01" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/></div>
+    <div><label class="mb-1 block text-[13px] font-semibold text-slate-700">CV</label>
+      <input name="cv" type="file" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/></div>
+    <div class="sm:col-span-3"><button class="rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-700">{% t "Save" %}</button></div>
+  </form>
+</details>
+
+<!-- Kanban board: scrolls sideways on phones, grid on desktop -->
+<div class="flex gap-3 overflow-x-auto pb-3 lg:grid lg:grid-cols-5 lg:overflow-visible">
+  {% for code, apps in columns.items %}
+  <div class="min-w-[240px] flex-1 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+    <p class="mb-2 flex items-center justify-between px-1 text-[12px] font-bold uppercase tracking-wider text-slate-500">
+      {% status_label code %}
+      <span class="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] text-slate-600">{% bn apps.count %}</span>
+    </p>
+    <div class="space-y-2">
+      {% for a in apps %}
+      <div class="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+        <a href="{% url 'applicant_detail' a.pk %}" class="text-[13px] font-bold text-slate-800 hover:text-teal-700">{{ a.name }}</a>
+        <p class="mt-0.5 text-[11px] text-slate-400">{{ a.vacancy.department }}{% if a.expected_salary %} · {% bn a.expected_salary %}{% endif %}</p>
+        {% if a.phone %}<p class="text-[11px] text-slate-400">{{ a.phone }}</p>{% endif %}
+        <form method="post" class="mt-2 flex gap-1">
+          <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+          <input type="hidden" name="action" value="move"/>
+          <input type="hidden" name="applicant" value="{{ a.pk }}"/>
+          <select name="to" class="w-full rounded-lg border border-slate-200 px-1.5 py-1 text-[11px]">
+            {% for s in move_statuses %}
+              {% if s != code %}<option value="{{ s }}">{% status_label s %}</option>{% endif %}
+            {% endfor %}
+          </select>
+          <button class="rounded-lg bg-teal-600 px-2 py-1 text-[11px] font-bold text-white">→</button>
+        </form>
+      </div>
+      {% empty %}
+      <p class="px-1 py-4 text-center text-[12px] text-slate-300">{% t "None" %}</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

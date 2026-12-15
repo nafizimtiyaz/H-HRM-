@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Users" %}{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with title="Users" add_label="Add User" add_url="/users/add/" %}
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div class="overflow-x-auto">
+  <table class="w-full text-left text-sm">
+   <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th class="px-4 py-3">Email</th><th class="px-4 py-3">{% t "Name" %}</th><th class="px-4 py-3">Role</th><th class="px-4 py-3">{% t "Department" %}</th><th class="px-4 py-3">{% t "Status" %}</th></tr></thead>
+   <tbody class="divide-y divide-slate-100">
+    {% for obj in page.object_list %}
+    <tr class="hover:bg-slate-50">
+      <td class="px-4 py-3"><a class="font-medium text-teal-700 hover:underline" href="{% url 'user_edit' obj.pk %}">{{ obj.email }}</a></td>
+      <td class="px-4 py-3">{{ obj.full_name }}</td>
+      <td class="px-4 py-3">{{ obj.get_role_display }}</td>
+      <td class="px-4 py-3">{{ obj.department|default:"—" }}</td>
+      <td class="px-4 py-3">{% if obj.is_active %}<span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge 'active' %}">{% t "Active" %}</span>{% else %}<span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge 'rejected' %}">{% t "No" %}</span>{% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="5" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+    {% endfor %}
+   </tbody>
+  </table>
+ </div>
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

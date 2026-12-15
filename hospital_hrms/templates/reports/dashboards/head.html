@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Dashboard" %}{% endblock %}
+{% block content %}
+<h1 class="mb-5 text-2xl font-bold text-slate-900">{% t "Department Head" %} — {{ emp.department.name }}</h1>
+<div class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+  <div class="rounded-2xl bg-teal-600 p-4 text-center text-white shadow-md"><p class="text-2xl font-bold">{% bn team_count %}</p><p class="text-[11px] text-teal-100">{% t "Headcount" %}</p></div>
+  <div class="rounded-xl bg-emerald-50 p-4 text-center"><p class="text-2xl font-bold text-emerald-700">{% bn today_duty.count %}</p><p class="text-[11px] text-emerald-600">{% t "On duty today" %}</p></div>
+  <div class="rounded-xl bg-amber-50 p-4 text-center"><p class="text-2xl font-bold text-amber-700">{% bn pending_leave.count %}</p><p class="text-[11px] text-amber-600">{% t "Pending" %} {% t "Leave" %}</p></div>
+  <div class="rounded-xl bg-sky-50 p-4 text-center"><p class="text-2xl font-bold text-sky-700">{% bn pending_swap.count %}</p><p class="text-[11px] text-sky-600">{% t "Swap Requests" %}</p></div>
+</div>
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <h2 class="mb-3 text-sm font-bold text-slate-700">{% t "Today's presence" %}</h2>
+    <div class="max-h-72 overflow-y-auto divide-y divide-slate-100 text-[13px]">
+      {% for d in today_duty %}
+      <div class="flex items-center justify-between py-2">
+        <span>{{ d.employee.name_en }} <span class="font-mono text-[10px] text-slate-400">{{ d.employee.employee_code }}</span></span>
+        <span class="inline-block rounded-md bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-700">{{ d.shift.code }} {{ d.shift.name }}</span>
+      </div>
+      {% empty %}<p class="py-4 text-slate-400">{% t "Nothing here yet." %}</p>
+      {% endfor %}
+    </div>
+    <a class="mt-2 inline-block text-[12px] font-semibold text-teal-700 underline" href="{% url 'roster_week' %}">{% t "Duty Roster" %} →</a>
+  </div>
+  <div class="space-y-4">
+    <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+      <h2 class="mb-2 text-sm font-bold text-amber-800">⚠ {% t "Approve" %} / {% t "Reject" %}</h2>
+      <ul class="space-y-1 text-[13px] text-amber-800">
+        {% for a in pending_leave|slice:":6" %}<li>· {% t "Leave" %}: {{ a.employee.name_en }} {{ a.from_date|date:"d M" }}</li>{% endfor %}
+        {% for s in pending_swap|slice:":4" %}<li>· {% t "Swap Requests" %}: {{ s.requester.name_en }} → {{ s.to_employee.name_en|default:"?" }}</li>{% endfor %}
+        {% if not pending_leave and not pending_swap %}<li class="text-emerald-600">✓ {% t "No" %}</li>{% endif %}
+      </ul>
+      <a class="mt-2 inline-block text-[12px] font-semibold underline" href="{% url 'leave_list' %}">{% t "Leave" %} →</a>
+      <a class="ml-3 inline-block text-[12px] font-semibold underline" href="{% url 'swap_list' %}">{% t "Swap Requests" %} →</a>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+      <h2 class="mb-2 text-sm font-bold text-slate-700">{% t "Expiring Soon" %} licences</h2>
+      <ul class="space-y-1 text-[13px] text-slate-600">
+        {% for lic in expiring %}<li>· {{ lic.employee.name_en }} — {{ lic.expiry_date|date:"d M Y" }}</li>
+        {% empty %}<li class="text-slate-300">{% t "No" %}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

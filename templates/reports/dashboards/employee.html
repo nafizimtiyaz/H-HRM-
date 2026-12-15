@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Dashboard" %}{% endblock %}
+{% block content %}
+<div class="mb-5">
+  <h1 class="text-2xl font-bold text-slate-900">{% t "Welcome" %}, {{ emp.display_name }} 👋</h1>
+  <p class="text-sm text-slate-500">{{ emp.employee_code }} · {{ emp.designation|default:"" }} · {{ emp.department|default:"" }}</p>
+</div>
+
+<!-- Six large buttons (Module 16) -->
+<div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+  <a href="{% url 'self_duty' %}" class="flex flex-col items-center gap-2 rounded-2xl border border-teal-200 bg-teal-50 p-5 text-center shadow-sm hover:bg-teal-100">
+    <span class="text-3xl">📅</span><span class="text-[13px] font-bold text-teal-800">{% t "My Duty" %}</span></a>
+  <a href="{% url 'leave_apply' %}" class="flex flex-col items-center gap-2 rounded-2xl border border-sky-200 bg-sky-50 p-5 text-center shadow-sm hover:bg-sky-100">
+    <span class="text-3xl">🌴</span><span class="text-[13px] font-bold text-sky-800">{% t "Apply Leave" %}</span></a>
+  <a href="{% url 'swap_list' %}" class="flex flex-col items-center gap-2 rounded-2xl border border-violet-200 bg-violet-50 p-5 text-center shadow-sm hover:bg-violet-100">
+    <span class="text-3xl">🔁</span><span class="text-[13px] font-bold text-violet-800">{% t "Request Swap" %}</span></a>
+  <a href="{% url 'self_attendance' %}" class="flex flex-col items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-center shadow-sm hover:bg-amber-100">
+    <span class="text-3xl">⏰</span><span class="text-[13px] font-bold text-amber-800">{% t "My Attendance" %}</span></a>
+  <a href="{% url 'self_payslips' %}" class="flex flex-col items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center shadow-sm hover:bg-emerald-100">
+    <span class="text-3xl">💵</span><span class="text-[13px] font-bold text-emerald-800">{% t "My Payslip" %}</span></a>
+  <a href="{% url 'notice_list' %}" class="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm hover:bg-slate-50">
+    <span class="text-3xl">📢</span><span class="text-[13px] font-bold text-slate-700">{% t "Notices" %}</span></a>
+</div>
+
+<!-- Today duty -->
+<div class="mb-6 rounded-2xl border p-5 shadow-sm {% if todays_duty %}border-teal-300 bg-teal-50{% else %}border-slate-200 bg-white{% endif %}">
+  <p class="text-[12px] font-bold uppercase tracking-wider text-slate-400">{% t "Today" %}</p>
+  {% if todays_duty %}
+  <p class="mt-1 text-xl font-bold text-teal-800">{% if lang == 'bn' and todays_duty.shift.name_bn %}{{ todays_duty.shift.name_bn }}{% else %}{{ todays_duty.shift.name }}{% endif %}
+    · {{ todays_duty.shift.start_time|time:"H:i" }} – {{ todays_duty.shift.end_time|time:"H:i" }}</p>
+  {% else %}
+  <p class="mt-1 text-lg text-slate-400">{% t "No duty today." %}</p>
+  {% endif %}
+</div>
+
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+  <!-- This week mini -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2">
+    <h2 class="mb-3 text-sm font-bold text-slate-700">{% t "This Week" %}</h2>
+    <div class="grid grid-cols-7 gap-1 text-center">
+      {% for d in week_days %}
+      {% with duty=duties|get_item:d %}
+      <div class="rounded-xl p-2 {% if duty %}bg-teal-100 text-teal-800{% else %}bg-slate-50 text-slate-300{% endif %}">
+        <p class="text-[10px] font-bold">{% if lang == 'bn' %}{{ d|weekday_bn|slice:":3" }}{% else %}{{ d|weekday|slice:":3" }}{% endif %}</p>
+        <p class="text-[11px] font-semibold">{% bn d.day %}</p>
+        <p class="mt-1 text-[11px] font-bold">{% if duty %}{{ duty.shift.code }}{% else %}—{% endif %}</p>
+      </div>
+      {% endwith %}
+      {% endfor %}
+    </div>
+  </div>
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <h2 class="mb-3 text-sm font-bold text-slate-700">{% t "Balance" %}</h2>
+    <ul class="space-y-1.5 text-[13px]">
+      {% for b in balances %}<li class="flex justify-between"><span class="text-slate-500">{{ b.leave_type.name }}</span><b class="{% if b.remaining > 0 %}text-emerald-600{% else %}text-rose-500{% endif %}">{% bn b.remaining %}</b></li>{% endfor %}
+    </ul>
+  </div>
+</div>
+
+<div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+  <div class="rounded-xl bg-amber-50 p-3 text-center"><p class="text-xl font-bold text-amber-700">{% bn late_days %}</p><p class="text-[11px] text-amber-600">{% t "Late" %} ({% t "This Month" %})</p></div>
+  <div class="rounded-xl bg-rose-50 p-3 text-center"><p class="text-xl font-bold text-rose-700">{% bn absent_days %}</p><p class="text-[11px] text-rose-600">{% t "Absent" %} ({% t "This Month" %})</p></div>
+  <div class="rounded-xl bg-sky-50 p-3 text-center"><p class="text-xl font-bold text-sky-700">{% bn pending %}</p><p class="text-[11px] text-sky-600">{% t "Pending" %}</p></div>
+  <div class="rounded-xl bg-emerald-50 p-3 text-center"><p class="text-xl font-bold text-emerald-700">{% bn emp.years_of_service %}</p><p class="text-[11px] text-emerald-600">{% t "Years of service" %}</p></div>
+</div>
+{% endblock %}

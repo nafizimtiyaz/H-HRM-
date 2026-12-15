@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Loans" %}{% endblock %}
+{% block content %}
+<h1 class="mb-5 text-2xl font-bold text-slate-900">{% t "Loans" %}</h1>
+<div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+  {% if user.role not in 'superadmin,payroll,hr_manager' %}
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="mb-2 text-sm font-bold text-slate-900">{% t "Apply" %}</h2>
+    {% if has_open %}
+    <p class="rounded-xl bg-amber-50 px-4 py-3 text-[13px] text-amber-700">{% t "You already have an open loan. It must be closed before a new one." %}</p>
+    {% else %}
+    <form method="post" class="space-y-3">
+      {% csrf_token %}
+      <select name="kind" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+        <option value="advance">{% t "Advance" %}</option>
+        <option value="loan">{% t "Loan" %}</option>
+      </select>
+      <input type="number" step="0.01" name="amount" min="500" placeholder="{% t "Total" %} (BDT)" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/>
+      <input type="number" step="0.01" name="instalment_amount" min="100" placeholder="{% t "Instalment" %} / {% t "Month" %}" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/>
+      <input type="month" name="start_month" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/>
+      <input name="reason" placeholder="{% t "Reason" %}" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/>
+      <button class="w-full rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white">{% t "Submit" %}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if can_approve and pending %}
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm {% if user.role in 'superadmin,payroll,hr_manager' %}lg:col-span-3{% endif %}">
+    <h2 class="mb-3 text-sm font-bold text-slate-900">{% t "Pending approvals" %}</h2>
+    <div class="divide-y divide-slate-100">
+      {% for l in pending %}
+      <div class="flex flex-wrap items-center justify-between gap-2 py-3 text-[13px]">
+        <div><b>{{ l.employee.name_en }}</b> · {{ l.get_kind_display }} {{ l.amount|bdt }} · {% t "Instalment" %} {{ l.instalment_amount|bdt }}<br/>
+          <span class="text-slate-400">{{ l.reason }} · {{ l.created_at|date:"d M Y" }}</span></div>
+        <div class="flex gap-1.5">
+          <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"><input type="hidden" name="loan" value="{{ l.pk }}"><input type="hidden" name="action" value="approve"/>
+            <button class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">{% t "Approve" %}</button></form>
+          <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"><input type="hidden" name="loan" value="{{ l.pk }}"><input type="hidden" name="action" value="reject"/>
+            <button class="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600">{% t "Reject" %}</button></form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+<div class="mt-5">
+  <h2 class="mb-3 text-sm font-bold text-slate-600">{% if can_approve %}{% t "Total" %}{% else %}{% t "My requests" %}{% endif %}</h2>
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+   <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm">
+     <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+       <tr><th class="px-4 py-3">{% t "Name" %}</th><th class="px-4 py-3">Kind</th><th class="px-4 py-3">{% t "Total" %}</th><th class="px-4 py-3">{% t "Instalment" %}</th><th class="px-4 py-3">{% t "Balance" %}</th><th class="px-4 py-3">{% t "Status" %}</th></tr>
+     </thead>
+     <tbody class="divide-y divide-slate-100">
+      {% for l in loans %}
+      <tr class="hover:bg-slate-50">
+        <td class="px-4 py-3 font-medium">{{ l.employee.name_en }}</td>
+        <td class="px-4 py-3">{{ l.get_kind_display }}</td>
+        <td class="px-4 py-3">{{ l.amount|bdt }}</td>
+        <td class="px-4 py-3">{{ l.instalment_amount|bdt }}</td>
+        <td class="px-4 py-3 font-bold">{{ l.outstanding|bdt }}</td>
+        <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge l.status %}">{% status_label l.status %}</span></td>
+      </tr>
+      {% empty %}<tr><td colspan="6" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+      {% endfor %}
+     </tbody>
+    </table>
+   </div>
+  </div>
+</div>
+{% endblock %}

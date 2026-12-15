@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Reports" %}{% endblock %}
+{% block content %}
+<h1 class="mb-1 text-2xl font-bold text-slate-900">{% t "Reports" %}</h1>
+<p class="mb-4 text-sm text-slate-500">{% t "10 ready reports as buttons — export to Excel (CSV) and PDF (print)." %}</p>
+<form method="get" class="mb-4 flex gap-2">
+  <input type="month" name="month" value="{{ month }}" class="rounded-xl border border-slate-200 px-3 py-2 text-sm"/>
+  <span class="self-center text-[12px] text-slate-400">{% t "Month" %} ({% t "This Month" %} default)</span>
+</form>
+<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+  <a href="{% url 'report_download' 'muster_roll' %}" class="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm hover:bg-teal-50">📇<p class="mt-1 text-[12px] font-bold text-slate-700">Muster roll</p></a>
+  <a href="{% url 'report_download' 'attendance_sheet' %}" class="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm hover:bg-teal-50">📋<p class="mt-1 text-[12px] font-bold text-slate-700">Attendance sheet</p></a>
+  <a href="{% url 'report_download' 'leave_register' %}" class="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm hover:bg-teal-50">🌴<p class="mt-1 text-[12px] font-bold text-slate-700">Leave register</p></a>
+  <a href="{% url 'report_download' 'salary_sheet' %}" class="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm hover:bg-teal-50">💵<p class="mt-1 text-[12px] font-bold text-slate-700">Salary sheet</p></a>
+  <a href="{% url 'report_download' 'bank_advice' %}" class="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm hover:bg-teal-50">🏦<p class="mt-1 text-[12px] font-bold text-slate-700">Bank advice</p></a>
+  <a href="{% url 'report_download' 'pf_statement' %}" class="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm hover:bg-teal-50">🛡<p class="mt-1 text-[12px] font-bold text-slate-700">PF statement</p></a>
+  <a href="{% url 'report_download' 'tax_statement' %}" class="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm hover:bg-teal-50">🧾<p class="mt-1 text-[12px] font-bold text-slate-700">Tax statement</p></a>
+  <a href="{% url 'report_download' 'bonus_sheet' %}" class="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm hover:bg-teal-50">🎁<p class="mt-1 text-[12px] font-bold text-slate-700">Bonus sheet</p></a>
+  <a href="{% url 'report_download' 'headcount' %}" class="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm hover:bg-teal-50">👥<p class="mt-1 text-[12px] font-bold text-slate-700">Headcount</p></a>
+  <a href="{% url 'report_download' 'licence_expiry' %}" class="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm hover:bg-teal-50">🪪<p class="mt-1 text-[12px] font-bold text-slate-700">Licence expiry</p></a>
+</div>
+{% endblock %}

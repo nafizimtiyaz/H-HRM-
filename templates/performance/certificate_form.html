@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Certificate" %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-xl">
+  <h1 class="mb-1 text-2xl font-bold text-slate-900">{% t "Certificate" %}</h1>
+  <p class="mb-5 text-sm text-slate-500">{{ emp.display_name }} · {{ emp.employee_code }}</p>
+  <form method="post" enctype="multipart/form-data" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    {% csrf_token %}
+    <label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Training Sessions" %}</label>
+    <select name="session" required class="mb-4 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+      <option value="">…</option>
+      {% for s in sessions %}<option value="{{ s.pk }}">{{ s.training.title }} — {{ s.date|date:"d M Y" }}</option>{% endfor %}
+    </select>
+    <label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Certificate" %} (PDF / image)</label>
+    <input type="file" name="certificate" class="mb-5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/>
+    <div class="flex justify-end gap-2">
+      <a href="{% url 'employee_detail' emp.pk %}?tab=history" class="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600">{% t "Cancel" %}</a>
+      <button class="rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-medium text-white">{% t "Save" %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

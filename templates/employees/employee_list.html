@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Employees" %}{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with title="Employees" subtitle=headcount subtitle=None %}
+<div class="mb-4 flex flex-wrap gap-2">
+  {% if can_import %}<a href="{% url 'employee_import' %}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">⬆ {% t "Import" %} CSV</a>{% endif %}
+  <a href="{% url 'employee_export' %}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">⬇ {% t "Export" %} CSV</a>
+  <a href="{% url 'employee_add' %}" class="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-700">+ {% t "Add" %} {% t "Employee" %}</a>
+</div>
+<form id="global-search" method="get" class="mb-4 flex flex-wrap gap-2">
+  <input type="search" name="q" value="{{ q }}" placeholder="{% t 'Search' %}: {% t 'Name' %}, {% t 'Employee Code' %}, {% t 'Phone' %}, NID..."
+         class="min-w-[180px] flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"/>
+  <select name="department" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+    <option value="">{% t "Department" %}</option>
+    {% for d in departments %}<option value="{{ d.pk }}" {% if f_dept == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+  </select>
+  <select name="employment_type" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+    <option value="">{% t "Employment Type" %}</option>
+    {% for v, l in emp_types %}<option value="{{ v }}" {% if f_type == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  <select name="status" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+    <option value="">{% t "Status" %}</option>
+    {% for v, l in statuses %}<option value="{{ v }}" {% if f_status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  <button class="rounded-xl bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700">{% t "Search" %}</button>
+</form>
+
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div class="overflow-x-auto">
+  <table class="w-full text-left text-sm">
+   <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+     <tr><th class="px-4 py-3">{% t "Employee Code" %}</th><th class="px-4 py-3">{% t "Name" %}</th><th class="px-4 py-3">{% t "Department" %}</th><th class="px-4 py-3">{% t "Designation" %}</th><th class="px-4 py-3">{% t "Employment Type" %}</th><th class="px-4 py-3">{% t "Status" %}</th><th class="px-4 py-3">{% t "Phone" %}</th></tr>
+   </thead>
+   <tbody class="divide-y divide-slate-100">
+    {% for e in page.object_list %}
+    <tr class="hover:bg-slate-50">
+      <td class="px-4 py-3 font-mono text-xs"><a class="text-teal-700 hover:underline" href="{% url 'employee_detail' e.pk %}">{{ e.employee_code }}</a></td>
+      <td class="px-4 py-3 font-medium">{% if lang == 'bn' and e.name_bn %}{{ e.name_bn }}{% else %}{{ e.name_en }}{% endif %}
+        {% if e.has_expired_licence %}<span class="ml-1 inline-block h-2 w-2 rounded-full bg-rose-500" title="Expired licence"></span>{% endif %}</td>
+      <td class="px-4 py-3">{{ e.department|default:"—" }}</td>
+      <td class="px-4 py-3">{{ e.designation|default:"—" }}</td>
+      <td class="px-4 py-3">{% t e.get_employment_type_display %}</td>
+      <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge e.status %}">{% status_label e.status %}</span></td>
+      <td class="px-4 py-3">{{ e.phone|default:"—" }}</td>
+    </tr>
+    {% empty %}<tr><td colspan="7" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+    {% endfor %}
+   </tbody>
+  </table>
+ </div>
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

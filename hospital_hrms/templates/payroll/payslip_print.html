@@ -1,0 +1,56 @@
+{% load hrms_tags %}<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="utf-8"/>
+ <meta name="viewport" content="width=device-width, initial-scale=1"/>
+ <title>{% t "Payslip" %} - {{ slip.employee.name_en }}</title>
+ <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+ <style>
+  body{font-family:Inter,ui-sans-serif,system-ui,"Noto Sans Bengali",sans-serif}
+  @media print{.no-print{display:none}}
+ </style>
+</head>
+<body class="bg-slate-100 text-slate-900">
+<div class="mx-auto my-6 max-w-2xl bg-white p-6 shadow-md print:shadow-none">
+  <div class="border-b-2 border-teal-600 pb-3 text-center">
+    <h1 class="text-lg font-bold">{{ hospital.name|default:"LiberalCare Hospital" }}</h1>
+    <p class="text-xs text-slate-500">{{ hospital.address|default:"" }}</p>
+    <h2 class="mt-2 text-sm font-semibold text-teal-700">{% t "Payslip" %} — {{ slip.run.month|date:"F Y" }}</h2>
+  </div>
+  <div class="mt-4 grid grid-cols-2 gap-2 text-[13px]">
+    <p><b>{% t "Name" %}:</b> {{ slip.employee.name_en }}{% if slip.employee.name_bn %} · {{ slip.employee.name_bn }}{% endif %}</p>
+    <p><b>{% t "Employee Code" %}:</b> {{ slip.employee.employee_code }}</p>
+    <p><b>{% t "Department" %}:</b> {{ slip.employee.department|default:"—" }}</p>
+    <p><b>{% t "Designation" %}:</b> {{ slip.employee.designation|default:"—" }}</p>
+    <p><b>{% t "Employment Type" %}:</b> {{ slip.employee.get_employment_type_display }}</p>
+    <p><b>{% t "Bank / Wallet" %}:</b> {{ slip.payment_method }}</p>
+  </div>
+  <table class="mt-4 w-full text-left text-[13px]">
+    <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2">{% t "Salary" %}</th><th class="px-3 py-2 text-right">{% t "Total" %}</th></tr></thead>
+    <tbody class="divide-y divide-slate-100">
+      <tr><td class="px-3 py-1.5">{% t "Basic" %}</td><td class="px-3 py-1.5 text-right">{{ slip.basic|bdt }}</td></tr>
+      <tr><td class="px-3 py-1.5">{% t "House Rent" %}</td><td class="px-3 py-1.5 text-right">{{ slip.house_rent|bdt }}</td></tr>
+      <tr><td class="px-3 py-1.5">{% t "Medical" %}</td><td class="px-3 py-1.5 text-right">{{ slip.medical|bdt }}</td></tr>
+      <tr><td class="px-3 py-1.5">{% t "Conveyance" %}</td><td class="px-3 py-1.5 text-right">{{ slip.conveyance|bdt }}</td></tr>
+      {% if slip.special %}<tr><td class="px-3 py-1.5">{% t "Salary" %}</td><td class="px-3 py-1.5 text-right">{{ slip.special|bdt }}</td></tr>{% endif %}
+      {% if slip.ot_amount %}<tr><td class="px-3 py-1.5">{% t "Overtime" %} ({% bn slip.ot_hours %}h)</td><td class="px-3 py-1.5 text-right">{{ slip.ot_amount|bdt }}</td></tr>{% endif %}
+      {% if slip.allowance_amount %}<tr><td class="px-3 py-1.5">{% t "Overtime" %}/{% t "Bonus" %} allowances ({{ slip.night_duty_count }})</td><td class="px-3 py-1.5 text-right">{{ slip.allowance_amount|bdt }}</td></tr>{% endif %}
+      {% if slip.bonus %}<tr><td class="px-3 py-1.5">{% t "Bonus" %}</td><td class="px-3 py-1.5 text-right">{{ slip.bonus|bdt }}</td></tr>{% endif %}
+      <tr class="font-bold bg-teal-50"><td class="px-3 py-1.5">{% t "Gross" %}</td><td class="px-3 py-1.5 text-right">{{ slip.gross|bdt }}</td></tr>
+      {% if slip.absent_deduction %}<tr><td class="px-3 py-1.5">{% t "Absent" %} ({% bn slip.absent_days %} {% t "Days" %})</td><td class="px-3 py-1.5 text-right">-{{ slip.absent_deduction|bdt }}</td></tr>{% endif %}
+      {% if slip.pf_employee %}<tr><td class="px-3 py-1.5">{% t "Provident Fund" %}</td><td class="px-3 py-1.5 text-right">-{{ slip.pf_employee|bdt }}</td></tr>{% endif %}
+      {% if slip.tax %}<tr><td class="px-3 py-1.5">{% t "Tax" %} (TDS)</td><td class="px-3 py-1.5 text-right">-{{ slip.tax|bdt }}</td></tr>{% endif %}
+      {% if slip.loan_instalment %}<tr><td class="px-3 py-1.5">{% t "Loan" %} {% t "Instalment" %}</td><td class="px-3 py-1.5 text-right">-{{ slip.loan_instalment|bdt }}</td></tr>{% endif %}
+      {% if slip.other_deduction %}<tr><td class="px-3 py-1.5">{% t "Deduction" %}</td><td class="px-3 py-1.5 text-right">-{{ slip.other_deduction|bdt }}</td></tr>{% endif %}
+      <tr class="font-bold bg-teal-50"><td class="px-3 py-1.5">{% t "Deductions" %}</td><td class="px-3 py-1.5 text-right">{{ slip.total_deductions|bdt }}</td></tr>
+      <tr class="bg-emerald-50 text-base font-bold"><td class="px-3 py-2">{% t "Net Pay" %}</td><td class="px-3 py-2 text-right">{{ slip.net_pay|bdt }}</td></tr>
+    </tbody>
+  </table>
+  <p class="mt-4 text-[11px] text-slate-400">{% t "This is a computer generated payslip." %}{% if slip.paid %} {% t "Paid" %}: {{ slip.paid_date }}{% endif %}</p>
+</div>
+<div class="no-print mx-auto max-w-2xl text-center">
+  <button onclick="window.print()" class="rounded-xl bg-teal-600 px-6 py-2.5 text-sm font-medium text-white">🖨 {% t "Print" %}</button>
+  <a href="{% url 'self_payslips' %}" class="ml-2 text-sm text-teal-700 underline">{% t "Back" %}</a>
+</div>
+</body>
+</html>

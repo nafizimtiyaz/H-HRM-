@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{{ app.name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'vacancy_list' %}" class="hover:text-teal-700">{% t "Recruitment" %}</a> <span class="text-slate-300">/</span> <a href="{% url 'applicant_board' %}" class="hover:text-teal-700">{% t "Applicants" %}</a> <span class="text-slate-300">/</span> {{ app.name }}{% endblock %}
+{% block content %}
+<div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">{{ app.name }}</h1>
+    <p class="text-sm text-slate-500">
+      {{ app.vacancy.department }} · {{ app.vacancy.designation|default:"—" }} ·
+      {% if app.phone %}{{ app.phone }} · {% endif %}
+      {% if app.email %}{{ app.email }} · {% endif %}
+      {% if app.expected_salary %}{% t "Salary" %}: {% bn app.expected_salary %}{% endif %}
+    </p>
+    <p class="mt-1.5">
+      <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge app.status %}">{% status_label app.status %}</span>
+      {% if app.cv %}<a href="{{ app.cv.url }}" class="ml-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-teal-700">CV ⬇</a>{% endif %}
+    </p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    {% if app.status == 'offered' %}
+    <a href="{% url 'applicant_join' app.pk %}" class="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-700">✓ {% t "Joined" %} — {% t "Add" %} {% t "Employee" %}</a>
+    {% elif app.status == 'joined' and app.employee %}
+    <a href="{% url 'employee_detail' app.employee.pk %}" class="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white">✓ {{ app.employee.employee_code }} →</a>
+    {% endif %}
+    {% if app.status != 'rejected' and app.status != 'joined' %}
+    <form method="post" data-confirm="{% t 'Reject this applicant?' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="reject"/>
+      <input type="hidden" name="note" value=""/>
+      <button class="rounded-xl border border-rose-200 px-4 py-2.5 text-sm font-medium text-rose-600 hover:bg-rose-50">{% t "Reject" %}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+  <!-- Interview score sheet -->
+  <div class="lg:col-span-2">
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[480px] text-left text-sm">
+          <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+            <tr><th class="px-4 py-3">{% t "Date" %}</th><th class="px-4 py-3">Panel</th><th class="px-4 py-3">{% t "Self Rating" %}</th><th class="px-4 py-3">{% t "Manager Rating" %}</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for iv in interviews %}
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3">{{ iv.date|date:"d M Y H:i" }}</td>
+              <td class="px-4 py-3">{{ iv.panel|default:"—" }}</td>
+              <td class="px-4 py-3 font-bold">{% bn iv.score|default:'-' %}/10</td>
+              <td class="px-4 py-3">
+                {% if iv.recommendation %}<span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% if iv.recommendation == 'hire' %}bg-emerald-50 text-emerald-700{% elif iv.recommendation == 'no' %}bg-rose-50 text-rose-700{% else %}bg-amber-50 text-amber-700{% endif %}">{{ iv.get_recommendation_display }}</span>{% else %}—{% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {% if app.note %}<p class="mt-3 rounded-2xl border border-slate-200 bg-white p-4 text-[13px] text-slate-500 shadow-sm">📝 {{ app.note }}</p>{% endif %}
+  </div>
+
+  <!-- Record interview -->
+  {% if app.status != 'joined' %}
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="mb-3 text-sm font-bold text-slate-900">+ {% t "Add" %} interview</h2>
+    <form method="post" class="space-y-3">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="interview"/>
+      <div><label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Date" %} & time</label>
+        <input type="datetime-local" name="date" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/></div>
+      <div><label class="mb-1 block text-[13px] font-semibold text-slate-700">Panel</label>
+        <input name="panel" placeholder="Matron, HR Manager…" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Self Rating" %} /10</label>
+          <input type="number" name="score" min="0" max="10" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/></div>
+        <div><label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Manager Rating" %}</label>
+          <select name="recommendation" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+            <option value="">…</option>
+            <option value="hire">Hire</option>
+            <option value="hold">Hold</option>
+            <option value="no">No</option>
+          </select></div>
+      </div>
+      <button class="w-full rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-700">{% t "Save" %}</button>
+    </form>
+    <p class="mt-2 text-[11px] text-slate-400">{% t "Tip: shortlist first, then record the interview, then offer." %}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

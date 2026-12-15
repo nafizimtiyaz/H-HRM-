@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Read Receipts" %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <h1 class="mb-1 text-2xl font-bold text-slate-900">{% t "Read Receipts" %}</h1>
+  <p class="mb-5 text-sm text-slate-500">{{ notice.title }}</p>
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+   <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm">
+     <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th class="px-4 py-3">{% t "Name" %}</th><th class="px-4 py-3">{% t "Date" %}</th><th class="px-4 py-3">{% t "Status" %}</th></tr></thead>
+     <tbody class="divide-y divide-slate-100">
+      {% for emp, read_at in rows %}
+      <tr class="hover:bg-slate-50">
+        <td class="px-4 py-3 font-medium">{{ emp.name_en }} <span class="font-mono text-xs text-slate-400">{{ emp.employee_code }}</span></td>
+        <td class="px-4 py-3">{{ read_at|date:"d M Y H:i"|default:"—" }}</td>
+        <td class="px-4 py-3">{% if read_at %}<span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">✓ {% t "Yes" %}</span>{% else %}<span class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">{% t "Pending" %}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+     </tbody>
+    </table>
+   </div>
+  </div>
+</div>
+{% endblock %}

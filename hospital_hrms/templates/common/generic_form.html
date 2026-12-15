@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% if obj %}{% t "Edit" %}{% else %}{% t "Add" %}{% endif %} {% t cfg.singular %}{% endblock %}
+{% block breadcrumb %}<a href="{{ list_url }}" class="hover:text-teal-700">{% t cfg.title %}</a> <span class="text-slate-300">/</span> {% if obj %}{% t "Edit" %}{% else %}{% t "Add" %}{% endif %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl">
+  <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">{% if obj %}{% t "Edit" %}{% else %}{% t "Add" %}{% endif %} {% t cfg.singular %}</h1>
+      <p class="text-sm text-slate-500">{% t "Fill the form and press Save." %}</p>
+    </div>
+    <a href="{{ list_url }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">← {% t "Back" %}</a>
+  </div>
+  <form method="post" enctype="multipart/form-data" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    {% csrf_token %}
+    <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
+      {% for field in form %}
+        {% if field.is_hidden %}{{ field }}{% else %}
+        <div class="{% if field.field.widget.input_type == 'checkbox' %}sm:col-span-2 flex items-center gap-2{% elif field.name in long_fields %}sm:col-span-2{% else %}sm:col-span-1{% endif %}">
+          {% if field.field.widget.input_type == 'checkbox' %}
+            {{ field }} <label class="text-[13px] font-semibold text-slate-700" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {% else %}
+            <label class="mb-1 block text-[13px] font-semibold text-slate-700" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          {% endif %}
+          {% if field.help_text %}<p class="mt-1 text-xs text-slate-400">{{ field.help_text }}</p>{% endif %}
+          {% for error in field.errors %}<p class="mt-1 text-xs font-medium text-rose-600">{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% if form.non_field_errors %}<div class="border-t border-slate-100 px-5 py-3 text-sm text-rose-600">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-4">
+      <a href="{{ list_url }}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100">{% t "Cancel" %}</a>
+      <button class="rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-700">{% t "Save" %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

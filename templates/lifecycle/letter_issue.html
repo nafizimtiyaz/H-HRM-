@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Issue Letter" %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-xl">
+  <h1 class="mb-1 text-2xl font-bold text-slate-900">{% t "Issue Letter" %}</h1>
+  <p class="mb-5 text-sm text-slate-500">{% t "HR picks the person and letter type. All details fill automatically." %}</p>
+  <form method="post" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    {% csrf_token %}
+    <label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Letter Templates" %}</label>
+    <select name="template" required class="mb-4 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+      <option value="">…</option>
+      {% for tpl in templates %}<option value="{{ tpl.pk }}">{{ tpl.title }} {% if tpl.title_bn %}· {{ tpl.title_bn }}{% endif %} ({{ tpl.language }})</option>{% endfor %}
+    </select>
+    <label class="mb-1 block text-[13px] font-semibold text-slate-700">{% t "Employee" %}</label>
+    <select name="employee" required class="mb-5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+      <option value="">…</option>
+      {% for e in employees %}<option value="{{ e.pk }}">{{ e.employee_code }} — {{ e.name_en }}</option>{% endfor %}
+    </select>
+    <button class="w-full rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white">{% t "Issue Letter" %}</button>
+  </form>
+</div>
+{% endblock %}

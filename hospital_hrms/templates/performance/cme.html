@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}CME{% endblock %}
+{% block content %}
+<h1 class="mb-5 text-2xl font-bold text-slate-900">CME / CPD & {% t "Expiring Soon" %} certificates</h1>
+<div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+   <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm">
+     <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th class="px-4 py-3">{% t "Name" %}</th><th class="px-4 py-3">{% t "Training" %}</th><th class="px-4 py-3">{% t "Date" %}</th><th class="px-4 py-3">{% t "Days" %}</th></tr></thead>
+     <tbody class="divide-y divide-slate-100">
+      {% for p in expiring %}
+      <tr class="hover:bg-slate-50">
+        <td class="px-4 py-3 font-medium">{{ p.employee.name_en }}</td>
+        <td class="px-4 py-3">{{ p.session.training.title }}</td>
+        <td class="px-4 py-3">{{ p.expires_on|date:"d M Y" }}</td>
+        <td class="px-4 py-3"><span class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700">{% bn p.days_left %} {% t "Days" %}</span></td>
+      </tr>
+      {% empty %}<tr><td colspan="4" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+      {% endfor %}
+     </tbody>
+    </table>
+   </div>
+  </div>
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+   <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm">
+     <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th class="px-4 py-3">{% t "Name" %}</th><th class="px-4 py-3">{% t "CME Points" %}</th></tr></thead>
+     <tbody class="divide-y divide-slate-100">
+      {% for row in cme %}
+      <tr class="hover:bg-slate-50">
+        <td class="px-4 py-3 font-medium">{{ row.employee__name_en }} <span class="font-mono text-xs text-slate-400">{{ row.employee__employee_code }}</span></td>
+        <td class="px-4 py-3 font-bold text-teal-700">{% bn row.total %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="2" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+      {% endfor %}
+     </tbody>
+    </table>
+   </div>
+  </div>
+</div>
+{% endblock %}

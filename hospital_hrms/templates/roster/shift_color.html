@@ -1,0 +1,2 @@
+{# Shift chip colour classes by shift.color choice #}
+{% if shift.color == 'sky' %}bg-sky-100 text-sky-700{% elif shift.color == 'amber' %}bg-amber-100 text-amber-700{% elif shift.color == 'violet' %}bg-violet-100 text-violet-700{% elif shift.color == 'rose' %}bg-rose-100 text-rose-700{% elif shift.color == 'slate' %}bg-slate-200 text-slate-700{% else %}bg-teal-100 text-teal-700{% endif %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% if obj %}{% t "Edit" %}{% else %}{% t "Add" %}{% endif %} {% t "Employee" %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-4xl">
+  <h1 class="mb-1 text-2xl font-bold text-slate-900">{% if obj %}{% t "Edit" %}{% else %}{% t "Add" %}{% endif %} {% t "Employee" %}</h1>
+  <p class="mb-5 text-sm text-slate-500">{% t "Leave fields empty that you do not know yet — HR can fill them later." %}</p>
+  <form method="post" enctype="multipart/form-data" class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="border-b border-rose-100 bg-rose-50 px-5 py-3 text-sm text-rose-600">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="border-b border-slate-100 px-5 pt-4 pb-1">
+      <h2 class="mb-3 text-[13px] font-bold uppercase tracking-wider text-teal-600">{% t "Personal" %}</h2>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {% for field in form %}{% if field.name in 'name_en,name_bn,photo,dob,gender,blood_group,marital_status,phone,emergency_name,emergency_phone,present_address,permanent_address,nid,passport_no,tin' %}
+        <div class="{% if field.name in 'present_address,permanent_address' %}sm:col-span-2{% else %}sm:col-span-1{% endif %}">
+          <label class="mb-1 block text-[13px] font-semibold text-slate-700">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<p class="mt-1 text-xs font-medium text-rose-600">{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}{% endfor %}
+      </div>
+    </div>
+    <div class="border-b border-slate-100 px-5 pt-4 pb-1">
+      <h2 class="mb-3 text-[13px] font-bold uppercase tracking-wider text-teal-600">{% t "Job" %}</h2>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {% for field in form %}{% if field.name in 'department,designation,branch,employment_type,status,joining_date,probation_until,confirmation_date,contract_end_date,reporting_manager,agency_name' %}
+        <div class="sm:col-span-1">
+          <label class="mb-1 block text-[13px] font-semibold text-slate-700">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<p class="mt-1 text-xs text-slate-400">{{ field.help_text }}</p>{% endif %}
+          {% for error in field.errors %}<p class="mt-1 text-xs font-medium text-rose-600">{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}{% endfor %}
+      </div>
+    </div>
+    <div class="px-5 pt-4 pb-1">
+      <h2 class="mb-3 text-[13px] font-bold uppercase tracking-wider text-teal-600">{% t "Salary" %}</h2>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {% for field in form %}{% if field.name in 'basic_salary,salary_method,bank_name,bank_account,wallet_number,visiting_fee_rate,notes' %}
+        <div class="sm:col-span-1">
+          <label class="mb-1 block text-[13px] font-semibold text-slate-700">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<p class="mt-1 text-xs font-medium text-rose-600">{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}{% endfor %}
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-4">
+      <a href="{% if obj %}{% url 'employee_detail' obj.pk %}{% else %}{% url 'employee_list' %}{% endif %}" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600">{% t "Cancel" %}</a>
+      <button class="rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-700">{% t "Save" %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

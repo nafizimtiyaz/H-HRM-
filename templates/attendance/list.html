@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Attendance" %} {% t "Records" %}{% endblock %}
+{% block content %}
+{% include "partials/page_head.html" with title="Attendance" add_label="Add" add_url="/attendance/records/add/" %}
+<form id="global-search" method="get" class="mb-4 flex flex-wrap gap-2">
+  <input type="date" name="from" value="{{ f_from }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"/>
+  <input type="date" name="to" value="{{ f_to }}" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"/>
+  <select name="status" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+    <option value="">{% t "Status" %}</option>
+    {% for v, l in statuses %}<option value="{{ v }}" {% if f_status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  <input type="search" name="q" value="{{ q }}" placeholder="{% t 'Search' %}…" class="min-w-[140px] flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm"/>
+  <button class="rounded-xl bg-teal-600 px-4 py-2 text-sm font-medium text-white">{% t "Search" %}</button>
+</form>
+<div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+ <div class="overflow-x-auto">
+  <table class="w-full text-left text-sm">
+   <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+     <tr><th class="px-4 py-3">{% t "Date" %}</th><th class="px-4 py-3">{% t "Name" %}</th><th class="px-4 py-3">{% t "Shift" %}</th><th class="px-4 py-3">{% t "Check In" %}</th><th class="px-4 py-3">{% t "Check Out" %}</th><th class="px-4 py-3">{% t "Overtime" %}</th><th class="px-4 py-3">{% t "Status" %}</th><th class="px-4 py-3">Source</th></tr>
+   </thead>
+   <tbody class="divide-y divide-slate-100">
+    {% for r in page.object_list %}
+    <tr class="hover:bg-slate-50">
+      <td class="px-4 py-3">{{ r.date|date:"d M Y" }}</td>
+      <td class="px-4 py-3"><a class="font-medium text-teal-700 hover:underline" href="{% url 'employee_detail' r.employee.pk %}">{{ r.employee.name_en }}</a></td>
+      <td class="px-4 py-3">{{ r.shift|default:"—" }}</td>
+      <td class="px-4 py-3">{{ r.check_in|date:"d M H:i"|default:"—" }}</td>
+      <td class="px-4 py-3">{{ r.check_out|date:"d M H:i"|default:"—" }}</td>
+      <td class="px-4 py-3">{% if r.overtime_minutes %}{% bn r.overtime_minutes %} min{% else %}—{% endif %}</td>
+      <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge r.status %}">{% status_label r.status %}</span></td>
+      <td class="px-4 py-3"><a class="text-teal-700 hover:underline" href="{% url 'attendance_edit' r.pk %}">{{ r.source }}</a></td>
+    </tr>
+    {% empty %}<tr><td colspan="8" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+    {% endfor %}
+   </tbody>
+  </table>
+ </div>
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

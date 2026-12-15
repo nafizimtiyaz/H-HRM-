@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Payroll" %}{% endblock %}
+{% block content %}
+<h1 class="mb-5 text-2xl font-bold text-slate-900">{% t "Payroll" %}</h1>
+<div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 class="mb-3 text-sm font-bold text-slate-900">+ {% t "Calculate Salary" %}</h2>
+    <form method="post" class="space-y-3">
+      {% csrf_token %}
+      <div><label class="mb-1 block text-[13px] font-semibold text-slate-700">{{ form.month.label }}</label>{{ form.month }}</div>
+      <div><label class="mb-1 block text-[13px] font-semibold text-slate-700">{{ form.department.label }}</label>{{ form.department }}</div>
+      <label class="flex items-center gap-2 text-[13px] text-slate-600">{{ form.include_bonus }} {{ form.include_bonus.label }}</label>
+      <div><label class="mb-1 block text-[13px] font-semibold text-slate-700">{{ form.bonus_multiplier.label }}</label>{{ form.bonus_multiplier }}</div>
+      {% for error in form.non_field_errors %}<p class="text-xs font-medium text-rose-600">{{ error }}</p>{% endfor %}
+      <button class="w-full rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white">{% t "Confirm" %}</button>
+    </form>
+  </div>
+  <div class="lg:col-span-2">
+    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+     <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+       <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+         <tr><th class="px-4 py-3">{% t "Month" %}</th><th class="px-4 py-3">Scope</th><th class="px-4 py-3">{% t "Gross" %}</th><th class="px-4 py-3">{% t "Net Pay" %}</th><th class="px-4 py-3">{% t "Status" %}</th></tr>
+       </thead>
+       <tbody class="divide-y divide-slate-100">
+        {% for r in runs %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3"><a class="font-medium text-teal-700 hover:underline" href="{% url 'payroll_run' r.pk %}">{{ r.month|date:"M Y" }}</a></td>
+          <td class="px-4 py-3">{{ r.department|default:"All" }}</td>
+          <td class="px-4 py-3">{{ r.total_gross|bdt }}</td>
+          <td class="px-4 py-3 font-semibold">{{ r.total_net|bdt }}</td>
+          <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge r.status %}">{% status_label r.status %}</span></td>
+        </tr>
+        {% empty %}<tr><td colspan="5" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+        {% endfor %}
+       </tbody>
+      </table>
+     </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

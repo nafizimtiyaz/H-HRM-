@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "My Duty" %}{% endblock %}
+{% block content %}
+<div class="mb-5 flex items-center justify-between">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">{% t "My Duty" %}</h1>
+    <p class="text-sm text-slate-500">{{ emp.display_name }} · {{ emp.employee_code }}</p>
+  </div>
+</div>
+{% for week in weeks %}
+<div class="mb-5">
+  <h2 class="mb-2 text-sm font-bold text-slate-600">
+    {% if forloop.first %}{% t "This Week" %}{% else %}{% t "Next Week" %}{% endif %}
+    · {{ week.start|date:"d M" }} – {{ week.days.6|date:"d M Y" }}
+  </h2>
+  <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+    {% for d in week.days %}
+    {% with duty=week.duties|get_item:d %}
+    <div class="rounded-2xl border p-3 shadow-sm {% if duty %}border-teal-200 bg-teal-50{% else %}border-slate-200 bg-white{% endif %}">
+      <p class="text-[11px] font-bold uppercase {% if lang == 'bn' %}text-slate-500{% else %}text-slate-400{% endif %}">
+        {% if lang == 'bn' %}{{ d|weekday_bn }}{% else %}{{ d|weekday|slice:":3" }}{% endif %} {% bn d.day %}</p>
+      {% if duty %}
+      <p class="mt-1 text-sm font-bold text-teal-800">{% if lang == 'bn' and duty.shift.name_bn %}{{ duty.shift.name_bn }}{% else %}{{ duty.shift.name }}{% endif %}</p>
+      <p class="text-[11px] text-teal-600">{{ duty.shift.start_time|time:"H:i" }} – {{ duty.shift.end_time|time:"H:i" }}</p>
+      {% else %}
+      <p class="mt-1 text-sm text-slate-300">—</p>
+      {% endif %}
+    </div>
+    {% endwith %}
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

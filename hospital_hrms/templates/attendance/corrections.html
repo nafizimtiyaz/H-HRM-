@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Corrections" %}{% endblock %}
+{% block content %}
+<h1 class="mb-5 text-2xl font-bold text-slate-900">{% t "Corrections" %}</h1>
+<div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <h2 class="mb-3 text-sm font-bold text-slate-900">{% t "Request a correction" %}</h2>
+    <form method="post" class="space-y-3">
+      {% csrf_token %}<input type="hidden" name="action" value="request"/>
+      <input type="date" name="date" required class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/>
+      <select name="shift" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+        <option value="">{% t "Shift" %}</option>
+        {% for s in shifts %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}
+      </select>
+      <div class="flex gap-2">
+        <label class="flex-1"><span class="mb-1 block text-[11px] text-slate-400">{% t "Check In" %}</span>
+          <input type="time" name="check_in" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/></label>
+        <label class="flex-1"><span class="mb-1 block text-[11px] text-slate-400">{% t "Check Out" %}</span>
+          <input type="time" name="check_out" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/></label>
+      </div>
+      <input name="reason" placeholder="{% t 'Reason' %} ({% t 'Missed Punch' %}, device problem…)" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"/>
+      <button class="w-full rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white">{% t "Submit" %}</button>
+    </form>
+  </div>
+  {% if user.role in 'superadmin,hr_manager,hr_officer,dept_head' %}
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2">
+    <h2 class="mb-3 text-sm font-bold text-slate-900">{% t "Pending approvals" %}</h2>
+    <div class="divide-y divide-slate-100">
+      {% for c in inbox %}
+      <div class="flex flex-wrap items-center justify-between gap-2 py-3 text-[13px]">
+        <div><b>{{ c.employee.name_en }}</b> · {{ c.date }} · {{ c.reason }}<br/>
+          <span class="text-slate-400">{{ c.check_in|time:"H:i"|default:"—" }} → {{ c.check_out|time:"H:i"|default:"—" }} {{ c.shift|default:"" }}</span></div>
+        <div class="flex gap-1.5">
+          <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"><input type="hidden" name="action" value="approve"/><input type="hidden" name="cr" value="{{ c.pk }}">
+            <button class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">{% t "Approve" %}</button></form>
+          <form method="post"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"><input type="hidden" name="action" value="reject"/><input type="hidden" name="cr" value="{{ c.pk }}">
+            <button class="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600">{% t "Reject" %}</button></form>
+        </div>
+      </div>
+      {% empty %}<p class="py-4 text-sm text-slate-400">{% t "Nothing here yet." %}</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+<div class="mt-5">
+  <h2 class="mb-3 text-sm font-bold text-slate-600">{% t "My requests" %}</h2>
+  <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+   <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm">
+     <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th class="px-4 py-3">{% t "Date" %}</th><th class="px-4 py-3">{% t "Reason" %}</th><th class="px-4 py-3">{% t "Status" %}</th></tr></thead>
+     <tbody class="divide-y divide-slate-100">
+      {% for c in mine %}
+      <tr><td class="px-4 py-3">{{ c.date }}</td><td class="px-4 py-3">{{ c.reason }}</td>
+        <td class="px-4 py-3"><span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {% badge c.status %}">{% status_label c.status %}</span></td></tr>
+      {% empty %}<tr><td colspan="3" class="px-4 py-8 text-center text-sm text-slate-400">{% t "Nothing here yet." %}</td></tr>
+      {% endfor %}
+     </tbody>
+    </table>
+   </div>
+  </div>
+</div>
+{% endblock %}

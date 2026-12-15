@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load hrms_tags %}
+{% block title %}{% t "Policy Settings" %}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-4xl">
+  <h1 class="mb-1 text-2xl font-bold text-slate-900">{% t "Policy Settings" %}</h1>
+  <p class="mb-5 text-sm text-slate-500">{% t "Labour-law values are configurable defaults. HR can change them any time — confirm final values with your legal adviser." %}</p>
+  <form method="post" class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+    {% csrf_token %}
+    <div class="grid grid-cols-1 gap-x-6 gap-y-4 p-5 sm:grid-cols-3">
+      {% for field in form %}
+      {% if field.name != 'fiscal_note' %}
+      <div>
+        <label class="mb-1 block text-[13px] font-semibold text-slate-700" title="{{ field.help_text }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<p class="mt-1 text-xs font-medium text-rose-600">{{ error }}</p>{% endfor %}
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <div class="flex justify-end border-t border-slate-100 bg-slate-50 px-5 py-4">
+      <button class="rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-700">{% t "Save" %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

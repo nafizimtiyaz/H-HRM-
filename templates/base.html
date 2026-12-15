@@ -1,0 +1,145 @@
+{% load static %}{% load hrms_tags %}<!DOCTYPE html>
+<html lang="en" class="h-full antialiased">
+<head>
+ <meta charset="utf-8"/>
+ <meta name="viewport" content="width=device-width, initial-scale=1"/>
+ <title>{% block title %}HRMS{% endblock %} - {{ hospital_name }} - Liberalsoft</title>
+ <meta name="description" content="Hospital HRMS: employees, duty roster, attendance, leave, payroll."/>
+ <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+ <style>
+  body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif}
+  .sb-collapsed #sidebar .sb-label{display:none}
+  .sb-collapsed #sidebar .sb-divider{display:block}
+  .sb-collapsed #sidebar .sb-link,.sb-collapsed #sidebar .sb-brand{justify-content:center;padding-left:0;padding-right:0}
+  @media print{
+    #sidebar,#mobile-drawer,header,#global-search,.no-print{display:none!important}
+    #content-wrap{padding-left:0!important}
+    .print-card{border:none!important;box-shadow:none!important}
+  }
+ </style>
+ {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-full bg-slate-100 text-slate-900">
+ <div class="min-h-screen bg-slate-100">
+
+  <!-- SIDEBAR (desktop) -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 hidden w-[268px] border-r border-slate-200 bg-white transition-all duration-200 lg:block" aria-label="Sidebar">
+   <div class="sidebar-inner flex h-full flex-col">
+    <a href="/dashboard/" class="sb-brand flex items-center gap-2.5 px-5 pt-5 pb-4 outline-none">
+     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-teal-700 text-white shadow-md">{% icon "heart" "h-5 w-5" %}</span>
+     <span class="sb-label min-w-0"><span class="block truncate text-[16px] font-bold tracking-tight text-slate-900">{{ hospital_name }}</span><span class="block text-[11px] font-medium uppercase tracking-wider text-teal-600">Hospital HRMS</span></span>
+    </a>
+    <nav class="flex-1 overflow-y-auto px-3 pb-4" aria-label="Primary">
+     {% for menu in menus %}
+      <div class="mb-4">
+       <p class="sb-label px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ menu.section }}</p>
+       <div class="sb-divider mx-3 mb-1.5 hidden border-t border-slate-100"></div>
+       <ul class="space-y-0.5">
+        {% for item in menu.items %}
+        <li><a href="{% url item.url %}" title="{{ item.label }}" class="sb-link group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all {% if request.resolver_match.url_name == item.url or request.path == item.url %}bg-teal-600 text-white shadow-md shadow-teal-600/25{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}">{% icon item.icon %}<span class="sb-label flex-1 truncate">{% t item.label %}</span>
+          {% if item.url == 'leave_list' and pending_approvals %}<span class="sb-label rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none bg-teal-100 text-teal-700">{% bn pending_approvals %}</span>{% endif %}
+        </a></li>
+        {% endfor %}
+       </ul>
+      </div>
+     {% endfor %}
+    </nav>
+    <div class="sb-label mx-3 mb-4 rounded-2xl bg-gradient-to-br from-teal-600 to-cyan-700 p-4 text-white">
+     <p class="text-[13px] font-semibold">{% t "Need help?" %}</p>
+     <p class="mt-0.5 text-xs text-teal-100">{% t "Every screen works on your phone." %}</p>
+    </div>
+   </div>
+  </aside>
+
+  <!-- Mobile drawer -->
+  <div id="mobile-drawer" class="fixed inset-0 z-50 hidden">
+   <div data-action="close-mobile" class="absolute inset-0 bg-slate-950/50"></div>
+   <aside class="absolute inset-y-0 left-0 w-[268px] max-w-[85vw] overflow-y-auto border-r border-slate-200 bg-white"></aside>
+  </div>
+
+  <div id="content-wrap" class="transition-all duration-200 lg:pl-[268px]">
+
+   <!-- HEADER -->
+   <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/90 backdrop-blur">
+    <div class="flex h-16 items-center gap-2 px-3 sm:px-5">
+     <button data-action="open-mobile" class="rounded-xl p-2 text-slate-500 hover:bg-slate-100 lg:hidden" aria-label="{% t 'Open menu' %}"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg></button>
+     <nav class="hidden min-w-0 items-center gap-1.5 text-[13px] text-slate-500 md:flex" aria-label="Breadcrumb">
+      <span class="truncate font-medium text-slate-800">{% block breadcrumb %}{% endblock %}</span>
+     </nav>
+     <div class="ml-auto flex items-center gap-1.5 sm:gap-2">
+      <!-- Language switch: one click (rule 3) -->
+      <div class="flex overflow-hidden rounded-xl border border-slate-200 text-[13px] font-semibold">
+       <a href="{% url 'set_lang' 'en' %}?next={{ request.path }}" class="px-2.5 py-1.5 {% if lang == 'en' %}bg-teal-600 text-white{% else %}bg-white text-slate-500{% endif %}">EN</a>
+       <a href="{% url 'set_lang' 'bn' %}?next={{ request.path }}" class="px-2.5 py-1.5 {% if lang == 'bn' %}bg-teal-600 text-white{% else %}bg-white text-slate-500{% endif %}">বাংলা</a>
+      </div>
+      <!-- Notifications -->
+      <div class="relative" data-dropdown>
+       <button data-toggle class="relative rounded-xl p-2.5 text-slate-500 hover:bg-slate-100" aria-label="{% t 'Notifications' %}">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        {% if unread_count %}<span class="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{{ unread_count }}</span>{% endif %}
+       </button>
+       <div data-panel class="absolute right-0 z-20 mt-2 hidden w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:w-96">
+        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+         <p class="text-sm font-semibold text-slate-900">{% t "Notifications" %}</p>
+        </div>
+        <div class="max-h-[380px] overflow-y-auto">
+         {% for n in recent_notifications|default_if_none:"" %}
+          <a href="{{ n.url|default:'#' }}" class="flex w-full items-start gap-3 border-b border-slate-50 px-4 py-3 text-left hover:bg-slate-50">
+           <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {% if n.is_read %}bg-slate-300{% else %}bg-teal-500{% endif %}"></span>
+           <span class="min-w-0 flex-1"><span class="block text-[13px] font-semibold text-slate-900">{{ n.message }}</span></span>
+          </a>
+         {% empty %}
+          <p class="px-4 py-6 text-center text-sm text-slate-400">{% t "No notifications yet." %}</p>
+         {% endfor %}
+        </div>
+        <a href="{% url 'notification_list' %}" class="block border-t border-slate-100 bg-slate-50 px-4 py-2.5 text-center text-[13px] font-medium text-teal-700 hover:bg-teal-50">{% t "View all notifications" %}</a>
+       </div>
+      </div>
+      <!-- Profile -->
+      {% if user.is_authenticated %}
+      <div class="relative" data-dropdown>
+       <button data-toggle class="flex items-center gap-2 rounded-xl p-1.5 hover:bg-slate-100" aria-label="{% t 'User menu' %}">
+        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-teal-100 text-xs font-bold text-teal-700">{{ user.get_short_name|default:"U"|slice:":1" }}</span>
+        <span class="hidden text-left lg:block"><span class="block max-w-[140px] truncate text-[13px] font-semibold leading-tight text-slate-900">{{ user.full_name }}</span><span class="block text-[11px] leading-tight text-slate-500">{{ user.get_role_display }}</span></span>
+       </button>
+       <div data-panel class="absolute right-0 z-20 mt-2 hidden w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+        <div class="border-b border-slate-100 bg-slate-50/60 px-4 py-3">
+         <p class="truncate text-sm font-semibold text-slate-900">{{ user.full_name }}</p>
+         <p class="truncate text-xs text-slate-500">{{ user.email }}</p>
+         <span class="mt-1.5 inline-block rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">{{ user.get_role_display }}</span>
+        </div>
+        <div class="p-2">
+         <a href="{% url 'profile' %}" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">{% icon "user" "h-4 w-4 text-slate-400" %} {% t "My Profile" %}</a>
+         <a href="{% url 'logout' %}" class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50">{% icon "logout" "h-4 w-4" %} {% t "Logout" %}</a>
+        </div>
+       </div>
+      </div>
+      {% endif %}
+     </div>
+    </div>
+   </header>
+
+   {% if messages %}
+   <div class="mx-auto w-full max-w-[1400px] px-3 pt-3 sm:px-5">
+    {% for message in messages %}
+     <div class="mb-2 flex items-start gap-2 rounded-xl border px-4 py-3 text-sm
+      {% if message.tags == 'success' %}border-emerald-200 bg-emerald-50 text-emerald-800{% elif message.tags == 'error' %}border-rose-200 bg-rose-50 text-rose-800{% elif message.tags == 'warning' %}border-amber-200 bg-amber-50 text-amber-800{% else %}border-sky-200 bg-sky-50 text-sky-800{% endif %}">
+      <span class="flex-1">{{ message }}</span>
+     </div>
+    {% endfor %}
+   </div>
+   {% endif %}
+
+   <main class="mx-auto w-full max-w-[1400px] px-3 py-5 sm:px-5 sm:py-6">
+    {% block content %}{% endblock %}
+   </main>
+
+   <footer class="no-print border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-400">
+    {{ hospital_name }} HRMS · Liberalsoft · {% bn today.year %}
+   </footer>
+  </div>
+ </div>
+ <script src="{% static 'shell.js' %}"></script>
+ {% block scripts %}{% endblock %}
+</body>
+</html>
